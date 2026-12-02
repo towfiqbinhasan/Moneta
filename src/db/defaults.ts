@@ -204,8 +204,8 @@ export const DEFAULT_ACCOUNTS = [
   { key: 'bank', kind: 'bank' as const, icon: 'landmark', color: '#2a78d6' },
 ];
 
-/** Suggested wallet names (user can type any name). */
-export const WALLET_SUGGESTIONS = ['bKash', 'Nagad', 'Rocket', 'PayPal', 'Apple Pay', 'Google Pay', 'Paytm', 'PhonePe', 'Vipps', 'Revolut', 'Wise', 'JazzCash', 'Easypaisa', 'GCash', 'M-Pesa', 'Alipay', 'WeChat Pay'];
+/** Suggested account names (user can type any name). */
+export const WALLET_SUGGESTIONS = ['bKash', 'Nagad', 'Rocket', 'Bank', 'Cash', 'PayPal', 'Apple Pay', 'Google Pay', 'Paytm', 'PhonePe', 'Vipps', 'Revolut', 'Wise', 'JazzCash', 'Easypaisa', 'GCash', 'M-Pesa', 'Alipay', 'WeChat Pay'];
 
 /**
  * Settings saved by an older version may lack newer fields (style, profile,
