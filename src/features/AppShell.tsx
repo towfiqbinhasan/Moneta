@@ -181,10 +181,17 @@ export function AppShell() {
           <div className="min-w-0 flex-1">
             {/* ---------------- Desktop top bar ---------------- */}
             <header className="sticky top-0 z-30 hidden h-16 items-center gap-3 border-b border-line/50 bg-surface/70 px-6 backdrop-blur-xl md:flex">
-              <button onClick={() => setPalette(true)} className="m-input group flex !h-10 max-w-md flex-1 items-center gap-2.5 !px-3 text-start text-sm text-muted transition hover:border-brand/50">
-                <Search size={17} className="transition group-hover:text-brand" />
-                <span className="flex-1 truncate">{t('cmd.placeholder')}</span>
-                <kbd className="m-tile px-1.5 text-[10px] font-semibold">{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
+              <button
+                onClick={() => setPalette(true)}
+                className="group flex h-10 max-w-lg flex-1 items-center gap-2.5 rounded-full border border-line/80 bg-card/85 ps-1.5 pe-2.5 text-start text-sm shadow-sm backdrop-blur-md transition-all duration-200 hover:border-brand/50 hover:bg-card hover:shadow-[0_0_0_3px_rgb(var(--brand)/0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              >
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/15 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
+                  <Search size={15} />
+                </span>
+                <span className="flex-1 truncate font-sans text-ink/65 transition-colors group-hover:text-ink">{t('cmd.placeholder')}</span>
+                <kbd className="inline-flex shrink-0 items-center rounded-full border border-line/80 bg-surface/90 px-2.5 py-0.5 font-sans text-[11px] font-semibold tracking-wide text-muted">
+                  {/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K
+                </kbd>
               </button>
               <div className="ms-auto flex items-center gap-2">
                 <NavLink to={syncState.user ? '/settings#sync' : '/auth'} className="transition hover:opacity-80"><SyncBadge /></NavLink>

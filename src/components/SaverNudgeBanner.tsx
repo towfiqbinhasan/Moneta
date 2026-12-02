@@ -25,24 +25,29 @@ export function SaverNudgeBanner() {
   if (!nudge) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[65] flex justify-center md:inset-x-auto md:end-6 md:top-20 md:w-96">
+    <div className="pointer-events-none fixed inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-[65] flex justify-center md:inset-x-auto md:end-6 md:top-20 md:w-[400px]">
       <div
         key={nudge.id}
         role="status"
-        className="pointer-events-auto m-card relative w-full overflow-hidden border border-brand/25 p-3.5 shadow-2xl animate-pop"
-        style={{ background: 'linear-gradient(135deg, rgb(var(--card)) 0%, rgb(var(--brand) / 0.08) 100%)' }}
+        className="pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-brand/30 bg-card/95 shadow-[0_20px_50px_-12px_rgba(37,99,255,0.45),0_10px_28px_-8px_rgba(0,0,0,0.45)] backdrop-blur-xl animate-pop"
       >
-        <div className="flex items-start gap-3">
-          <div className="relative mt-0.5 shrink-0">
-            <BrandMark size={36} />
+        <div className="h-1 w-full" style={{ background: 'var(--brand-grad)' }} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full opacity-20 blur-2xl"
+          style={{ background: 'var(--brand-grad)' }}
+        />
+        <div className="relative flex items-start gap-3.5 p-4">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/15 ring-1 ring-brand/25">
+            <BrandMark size={30} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand">
-              <Sparkles size={11} />
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+              <Sparkles size={10} />
               <span className="truncate">{nudge.summary}</span>
-            </div>
-            <div className="text-sm font-bold text-ink leading-snug">{nudge.title}</div>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{nudge.largeBody}</p>
+            </span>
+            <div className="mt-1.5 font-sans text-[15px] font-bold leading-snug text-ink">{nudge.title}</div>
+            <p className="mt-1 font-sans text-[13px] leading-relaxed text-ink/80">{nudge.largeBody}</p>
           </div>
           <button
             type="button"
@@ -54,7 +59,7 @@ export function SaverNudgeBanner() {
           </button>
         </div>
         <div
-          className="absolute bottom-0 start-0 h-0.5"
+          className="h-0.5"
           style={{ background: 'var(--brand-grad)', animation: `nudge-bar ${SHOW_MS}ms linear forwards` }}
         />
       </div>
