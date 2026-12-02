@@ -32,6 +32,7 @@ import { runRecurring } from './lib/recurring';
 import { fetchRates } from './lib/rates';
 import { hasEntryOn, scheduleDailyReminder } from './lib/notify';
 import { completeAuthFromUrl, startSyncEngine, useSync } from './lib/sync';
+import { cleanupDuplicateCategories } from './db/repo';
 import { initNative } from './lib/native';
 import { Splash, useSplash } from './components/Brand';
 import { AuthScreen } from './features/auth/AuthScreen';
@@ -99,6 +100,10 @@ export function Root() {
   const cloudGate = !cloud || (sync.authReady && (!sync.user || sync.cloudReady));
   const ready = !!settings && langReady && cloudGate;
   const splash = useSplash(ready);
+
+  useEffect(() => {
+    if (ready && settings?.setupDone && sync.status !== 'conflict') void cleanupDuplicateCategories();
+  }, [ready, settings?.setupDone, sync.status]);
 
   let body: JSX.Element | null = null;
   if (ready) {

@@ -14,20 +14,38 @@ const plain = () => ({ id: uid(), createdAt: now(), updatedAt: now() });
 /** Every demo record carries `demo: true` so it can be removed later without touching real data. */
 const base = () => ({ ...plain(), demo: true });
 
-/** Insert a category set, translating names into the current language. */
+/** Insert a category set, translating names into the current language (skips categories that already exist). */
 export async function seedCategories(preset: string, t: T) {
   const set = CATEGORY_SETS[preset] ?? CATEGORY_SETS.standard;
-  const startOrder = ((await db.categories.orderBy('order').last())?.order ?? 0) + 1;
+  const existing = await db.categories.toArray();
+  const startOrder = existing.reduce((m, c) => Math.max(m, c.order), 0) + 1;
+  const key = (kind: Category['kind'], parentId: string | undefined, name: string) =>
+    `${kind}:${parentId ?? ''}:${name.trim().toLowerCase()}`;
+  const byKey = new Map(existing.map((c) => [key(c.kind, c.parentId, c.name), c]));
   const rows: Category[] = [];
   let order = startOrder;
   for (const kind of ['expense', 'income'] as const) {
     for (const s of set[kind]) {
-      const parent: Category = { ...plain(), name: t(`cat.${s.key}`), kind, icon: s.icon, color: s.color, order: order++ };
-      rows.push(parent);
-      for (const sub of s.subs ?? []) rows.push({ ...plain(), name: t(`cat.${sub}`), kind, icon: s.icon, color: s.color, parentId: parent.id, order: order++ });
+      const pName = t(`cat.${s.key}`);
+      const pKey = key(kind, undefined, pName);
+      let parent = byKey.get(pKey);
+      if (!parent) {
+        parent = { ...plain(), name: pName, kind, icon: s.icon, color: s.color, order: order++ };
+        byKey.set(pKey, parent);
+        rows.push(parent);
+      }
+      for (const sub of s.subs ?? []) {
+        const sName = t(`cat.${sub}`);
+        const sKey = key(kind, parent.id, sName);
+        if (!byKey.has(sKey)) {
+          const child: Category = { ...plain(), name: sName, kind, icon: s.icon, color: s.color, parentId: parent.id, order: order++ };
+          byKey.set(sKey, child);
+          rows.push(child);
+        }
+      }
     }
   }
-  await db.categories.bulkPut(rows);
+  if (rows.length) await db.categories.bulkPut(rows);
   return rows;
 }
 

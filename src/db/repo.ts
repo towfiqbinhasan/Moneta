@@ -1,4 +1,5 @@
 import { db, type SyncTable } from './db';
+import { dedupeCategories } from './dedupe';
 import type { Base, Settings } from './types';
 import { uid } from '@/lib/utils';
 import { scheduleSync } from '@/lib/sync';
@@ -108,4 +109,11 @@ export async function remapCategories(ids: string[], remap: (id: string) => stri
       if (prev.length) scheduleSync();
     },
   };
+}
+
+/** Merge duplicate categories locally and schedule a sync if any were removed. */
+export async function cleanupDuplicateCategories(): Promise<number> {
+  const removed = await dedupeCategories();
+  if (removed) scheduleSync();
+  return removed;
 }

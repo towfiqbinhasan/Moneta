@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 import { db, SYNC_TABLES } from '@/db/db';
+import { dedupeCategories } from '@/db/dedupe';
 import type { Base, Settings } from '@/db/types';
 import { AUTH_CALLBACK, isNative, openBrowser, SITE_URL } from './native';
 
@@ -234,7 +235,10 @@ async function runSync() {
   if (!navigator.onLine) { set({ status: 'offline' }); return; }
   set({ status: 'syncing', error: undefined });
   running = syncNow()
-    .then(() => set({ status: 'idle', lastSyncAt: Date.now() }))
+    .then(async (res) => {
+      if (res.pulled > 0 && (await dedupeCategories())) again = true;
+      set({ status: 'idle', lastSyncAt: Date.now() });
+    })
     .catch((e: Error) => set({ status: navigator.onLine ? 'error' : 'offline', error: e.message }))
     .finally(() => {
       running = null;
