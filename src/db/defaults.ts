@@ -119,6 +119,7 @@ export function defaultSettings(): Settings {
     widgets: ALL_WIDGETS.map((id) => ({ id, visible: true })),
     lock: { enabled: false },
     dailyReminder: { enabled: false, time: '21:00' },
+    saverNudge: { enabled: true, intervalHours: 2 },
     updatedAt: Date.now(),
   };
 }
@@ -219,6 +220,7 @@ export function normalizeSettings(raw: Settings): Settings {
     profile: { ...d.profile, ...raw.profile },
     lock: { ...d.lock, ...raw.lock },
     dailyReminder: { ...d.dailyReminder, ...raw.dailyReminder },
+    saverNudge: { ...d.saverNudge, ...raw.saverNudge },
   };
   const known = new Set(s.widgets.map((w) => w.id));
   const missing = ALL_WIDGETS.filter((id) => !known.has(id)).map((id) => ({ id, visible: true }));

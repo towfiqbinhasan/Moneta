@@ -2,13 +2,53 @@ import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Bill, Debt, Settings, Transaction } from '@/db/types';
 import { isoDay } from './period';
 import { debtLeft } from './stats';
-import { isNative, nativeDailyReminder, nativeNotify, nativeNotifyPermission } from './native';
+import { isNative, nativeDailyReminder, nativeNotify, nativeNotifyPermission, nativeSaverNudges, type SaverNudgeMsg } from './native';
 
 /**
- * Reminders. Browsers can't wake a closed web app without a push server, so:
- *  - while the app is open (or the PWA is backgrounded), a timer fires the daily reminder;
- *  - due bills/debts are always surfaced as in-app alerts on the dashboard.
+ * Reminders & motivational saver nudges.
+ *  - On Android (Capacitor), the OS schedules repeating notifications across waking hours
+ *    even when the app is closed;
+ *  - On the web/PWA, timers trigger browser notifications (when permitted) and a sleek
+ *    in-app motivational banner while Moneta is open;
+ *  - Due bills/debts are always surfaced as in-app alerts on the dashboard.
  */
+
+export type NudgeEvent = SaverNudgeMsg & { summary: string; id: number };
+type NudgeListener = (n: NudgeEvent) => void;
+const nudgeListeners = new Set<NudgeListener>();
+let nudgeSeq = 0;
+
+export function subscribeNudge(fn: NudgeListener) {
+  nudgeListeners.add(fn);
+  return () => { nudgeListeners.delete(fn); };
+}
+
+export function emitNudge(msg: SaverNudgeMsg, summary: string) {
+  const ev: NudgeEvent = { ...msg, summary, id: ++nudgeSeq };
+  nudgeListeners.forEach((fn) => fn(ev));
+}
+
+const NUDGE_COUNT = 10;
+const LAST_NUDGE_KEY = 'moneta.lastNudgeAt';
+const NUDGE_IDX_KEY = 'moneta.nudgeIdx';
+
+export function getSaverMessages(t: (k: string) => string): SaverNudgeMsg[] {
+  return Array.from({ length: NUDGE_COUNT }, (_, i) => ({
+    title: t(`saver.m${i}.t`),
+    body: t(`saver.m${i}.b`),
+    largeBody: t(`saver.m${i}.l`),
+  }));
+}
+
+function nextNudgeIndex(): number {
+  try {
+    const idx = (Number(localStorage.getItem(NUDGE_IDX_KEY)) || 0) % NUDGE_COUNT;
+    localStorage.setItem(NUDGE_IDX_KEY, String((idx + 1) % NUDGE_COUNT));
+    return idx;
+  } catch {
+    return Math.floor(Math.random() * NUDGE_COUNT);
+  }
+}
 
 export async function requestPermission(): Promise<boolean> {
   if (isNative) return nativeNotifyPermission().catch(() => false);
@@ -17,17 +57,27 @@ export async function requestPermission(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted';
 }
 
-export async function showNotification(title: string, body: string) {
-  if (isNative) return void nativeNotify(title, body).catch(() => {});
+export async function showNotification(title: string, body: string, largeBody?: string, summaryText?: string) {
+  if (isNative) return void nativeNotify(title, body, largeBody, summaryText).catch(() => {});
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png' });
-    else new Notification(title, { body, icon: '/icon-192.png' });
+    if (reg) await reg.showNotification(title, { body: largeBody ?? body, icon: '/icon-192.png', badge: '/icon-192.png' });
+    else new Notification(title, { body: largeBody ?? body, icon: '/icon-192.png' });
   } catch { /* ignore */ }
 }
 
+export async function sendMotivationalNudge(t: (k: string) => string, index?: number) {
+  const msgs = getSaverMessages(t);
+  const msg = msgs[(index ?? nextNudgeIndex()) % msgs.length];
+  const summary = t('saver.summary');
+  try { localStorage.setItem(LAST_NUDGE_KEY, String(Date.now())); } catch { /* ignore */ }
+  emitNudge(msg, summary);
+  await showNotification(msg.title, msg.body, msg.largeBody, summary);
+}
+
 let timer: number | undefined;
+let nudgeTimer: number | undefined;
 
 /** Schedule today's (or tomorrow's) daily reminder while the app is running. */
 export function scheduleDailyReminder(s: Settings, title: string, body: string, hasEntryToday: () => Promise<boolean>) {
@@ -45,6 +95,29 @@ export function scheduleDailyReminder(s: Settings, title: string, body: string, 
     if (!(await hasEntryToday())) showNotification(title, body);
     scheduleDailyReminder(s, title, body, hasEntryToday);
   }, Math.min(at.getTime() - now.getTime(), 2 ** 31 - 1));
+}
+
+/** Schedule repeating motivational saver notifications (OS slots on Android, active timer on web). */
+export function scheduleSaverNudges(s: Settings, t: (k: string) => string) {
+  window.clearTimeout(nudgeTimer);
+  const cfg = s.saverNudge ?? { enabled: true, intervalHours: 2 };
+  const msgs = getSaverMessages(t);
+  const summary = t('saver.summary');
+  if (isNative) {
+    void nativeSaverNudges(cfg.enabled, cfg.intervalHours, msgs, summary).catch(() => {});
+    return;
+  }
+  if (!cfg.enabled) return;
+  const intervalMs = cfg.intervalHours * 3_600_000;
+  let last = 0;
+  try { last = Number(localStorage.getItem(LAST_NUDGE_KEY)) || 0; } catch { /* ignore */ }
+  const elapsed = Date.now() - last;
+  const delay = elapsed >= intervalMs ? 2500 : Math.max(10_000, intervalMs - elapsed);
+  nudgeTimer = window.setTimeout(() => {
+    const hour = new Date().getHours();
+    if (hour >= 8 && hour <= 22) void sendMotivationalNudge(t);
+    scheduleSaverNudges(s, t);
+  }, Math.min(delay, 2 ** 31 - 1));
 }
 
 export interface DueItem {

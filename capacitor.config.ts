@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
       splashFullScreen: false,
       splashImmersive: false,
     },
-    LocalNotifications: { iconColor: '#2563ff' },
+    LocalNotifications: { smallIcon: 'ic_stat_moneta', iconColor: '#2563ff' },
   },
 };
 

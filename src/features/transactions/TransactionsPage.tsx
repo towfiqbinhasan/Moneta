@@ -1,34 +1,194 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { addDays, addMonths, endOfMonth, parseISO, startOfMonth } from 'date-fns';
 import { useIsDesktop } from '@/hooks/useMedia';
 import { TxTable } from './TxTable';
 import { useTranslation } from 'react-i18next';
-import { Receipt } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
 import { useData } from '@/hooks/useData';
-import { Button, EmptyState, PageHeader } from '@/components/ui';
+import { Button, EmptyState, Input, PageHeader, Select } from '@/components/ui';
 import { EMPTY_FILTER, FilterBar, useFiltered, type TxFilter } from './Filters';
 import { TxGroupedList } from './TxList';
 import { useQuickAdd } from '../AppShell';
 import { totals } from '@/lib/stats';
+import { isoDay } from '@/lib/period';
+import { toDigits } from '@/lib/format';
+import { cx } from '@/lib/utils';
 
 const PAGE = 60;
+type DateMode = 'all' | 'month' | 'day' | 'custom';
+
+function monthRange(year: number, month: number) {
+  const start = new Date(year, month, 1);
+  return { from: isoDay(start), to: isoDay(endOfMonth(start)) };
+}
+
+function isFullMonth(from: string, to: string) {
+  if (!/^\d{4}-\d{2}-01$/.test(from)) return false;
+  return to === isoDay(endOfMonth(parseISO(from)));
+}
+
+function modeFromFilter(f: TxFilter): DateMode {
+  if (!f.from && !f.to) return 'all';
+  if (f.from && f.from === f.to) return 'day';
+  if (f.from && f.to && isFullMonth(f.from, f.to)) return 'month';
+  return 'custom';
+}
 
 export function TransactionsPage() {
   const { t } = useTranslation();
-  const { transactions, ctx, money } = useData();
+  const { transactions, settings, ctx, money, date } = useData();
   const openAdd = useQuickAdd();
   const [params] = useSearchParams();
   const desktop = useIsDesktop();
   // Deep links from the command palette: /transactions?category=…, ?account=…, ?q=…
   const [filter, setFilter] = useState<TxFilter>({ ...EMPTY_FILTER, q: params.get('q') ?? '', categoryId: params.get('category') ?? '', accountId: params.get('account') ?? '' });
+  const [dateMode, setDateMode] = useState<DateMode>('all');
   const [limit, setLimit] = useState(PAGE);
   const list = useFiltered(transactions, filter);
   const tt = totals(list, ctx);
 
+  const applyFilter = (next: TxFilter, nextMode?: DateMode) => {
+    setFilter(next);
+    setDateMode(nextMode ?? modeFromFilter(next));
+    setLimit(PAGE);
+  };
+
+  const today = new Date();
+  const activeMonthDate = useMemo(() => {
+    if (filter.from && /^\d{4}-\d{2}/.test(filter.from)) {
+      const [y, m] = filter.from.split('-').map(Number);
+      return new Date(y, m - 1, 1);
+    }
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  }, [filter.from]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeYear = activeMonthDate.getFullYear();
+  const activeMonth = activeMonthDate.getMonth();
+  const activeDay = filter.from || isoDay(today);
+
+  const years = useMemo(() => {
+    const s = new Set<number>([today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1, activeYear]);
+    for (const x of transactions) {
+      const y = Number(x.date?.slice(0, 4));
+      if (Number.isFinite(y) && y > 1900) s.add(y);
+    }
+    return [...s].sort((a, b) => b - a);
+  }, [transactions, activeYear]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickMode = (m: DateMode) => {
+    const now = new Date();
+    if (m === 'all') return applyFilter({ ...filter, from: '', to: '' }, 'all');
+    if (m === 'month') return applyFilter({ ...filter, ...monthRange(now.getFullYear(), now.getMonth()) }, 'month');
+    if (m === 'day') {
+      const d = isoDay(now);
+      return applyFilter({ ...filter, from: d, to: d }, 'day');
+    }
+    return applyFilter({ ...filter, from: filter.from || isoDay(startOfMonth(now)), to: filter.to || isoDay(now) }, 'custom');
+  };
+
+  const shiftMonth = (step: number) => {
+    const next = addMonths(new Date(activeYear, activeMonth, 1), step);
+    applyFilter({ ...filter, ...monthRange(next.getFullYear(), next.getMonth()) }, 'month');
+  };
+
+  const shiftDay = (step: number) => {
+    const next = isoDay(addDays(parseISO(activeDay), step));
+    applyFilter({ ...filter, from: next, to: next }, 'day');
+  };
+
   return (
     <div>
       <PageHeader title={t('nav.transactions')} subtitle={t('tx.count', { count: list.length })} />
-      <FilterBar value={filter} onChange={(f) => { setFilter(f); setLimit(PAGE); }} />
+      <FilterBar value={filter} onChange={(f) => applyFilter(f)} />
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+          {([
+            ['all', t('filter.all')],
+            ['month', t('period.monthly')],
+            ['day', t('period.daily')],
+            ['custom', t('period.custom')],
+          ] as const).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => pickMode(m)}
+              className={cx('h-9 shrink-0 rounded-full px-3.5 text-xs font-medium transition', dateMode === m ? 'bg-ink text-surface' : 'bg-ink/5 text-ink hover:bg-ink/10')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {dateMode === 'month' && (
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => shiftMonth(-1)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/5 hover:bg-ink/10" aria-label="prev">
+              <ChevronLeft size={16} className="rtl:rotate-180" />
+            </button>
+            <Select
+              aria-label={t('period.monthly')}
+              value={activeMonth}
+              onChange={(e) => applyFilter({ ...filter, ...monthRange(activeYear, Number(e.target.value)) }, 'month')}
+              className="!h-9 !w-auto !appearance-auto !px-3 text-xs font-medium"
+            >
+              {Array.from({ length: 12 }, (_, m) => (
+                <option key={m} value={m}>{date(new Date(activeYear, m, 1), 'MMMM')}</option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Year"
+              value={activeYear}
+              onChange={(e) => applyFilter({ ...filter, ...monthRange(Number(e.target.value), activeMonth) }, 'month')}
+              className="!h-9 !w-auto !appearance-auto !px-3 text-xs font-medium tabular"
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>{toDigits(String(y), settings.digitStyle)}</option>
+              ))}
+            </Select>
+            <button type="button" onClick={() => shiftMonth(1)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/5 hover:bg-ink/10" aria-label="next">
+              <ChevronRight size={16} className="rtl:rotate-180" />
+            </button>
+          </div>
+        )}
+
+        {dateMode === 'day' && (
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => shiftDay(-1)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/5 hover:bg-ink/10" aria-label="prev">
+              <ChevronLeft size={16} className="rtl:rotate-180" />
+            </button>
+            <Input
+              type="date"
+              aria-label={t('period.daily')}
+              value={activeDay}
+              onChange={(e) => { if (e.target.value) applyFilter({ ...filter, from: e.target.value, to: e.target.value }, 'day'); }}
+              className="!h-9 !w-auto !px-3 text-xs font-medium"
+            />
+            <button type="button" onClick={() => shiftDay(1)} className="grid h-9 w-9 place-items-center rounded-full bg-ink/5 hover:bg-ink/10" aria-label="next">
+              <ChevronRight size={16} className="rtl:rotate-180" />
+            </button>
+          </div>
+        )}
+
+        {dateMode === 'custom' && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Input
+              type="date"
+              aria-label={t('filter.from')}
+              value={filter.from}
+              onChange={(e) => applyFilter({ ...filter, from: e.target.value }, 'custom')}
+              className="!h-9 !w-auto !px-3 text-xs font-medium"
+            />
+            <span className="text-xs text-muted">–</span>
+            <Input
+              type="date"
+              aria-label={t('filter.to')}
+              value={filter.to}
+              onChange={(e) => applyFilter({ ...filter, to: e.target.value }, 'custom')}
+              className="!h-9 !w-auto !px-3 text-xs font-medium"
+            />
+          </div>
+        )}
+      </div>
       {list.length > 0 && (
         <div className="my-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
           <div className="m-card p-3 "><div className="text-xs text-muted">{t('tx.income')}</div><div className="font-semibold tabular text-emerald-600 dark:text-emerald-400">{money(tt.income)}</div></div>

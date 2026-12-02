@@ -30,7 +30,8 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { LanguageEditor } from './features/settings/LanguageEditor';
 import { runRecurring } from './lib/recurring';
 import { fetchRates } from './lib/rates';
-import { hasEntryOn, scheduleDailyReminder } from './lib/notify';
+import { hasEntryOn, scheduleDailyReminder, scheduleSaverNudges } from './lib/notify';
+import { SaverNudgeBanner } from './components/SaverNudgeBanner';
 import { completeAuthFromUrl, startSyncEngine, useSync } from './lib/sync';
 import { cleanupDuplicateCategories } from './db/repo';
 import { initNative } from './lib/native';
@@ -105,6 +106,12 @@ export function Root() {
     if (ready && settings?.setupDone && sync.status !== 'conflict') void cleanupDuplicateCategories();
   }, [ready, settings?.setupDone, sync.status]);
 
+  // Motivational saver reminders (repeated OS slots on Android; active timer + banner on web).
+  useEffect(() => {
+    if (!ready || !settings?.setupDone || (settings.lock.enabled && locked)) return;
+    scheduleSaverNudges(settings, t);
+  }, [ready, settings?.setupDone, settings?.lock.enabled, locked, settings?.saverNudge?.enabled, settings?.saverNudge?.intervalHours, settings?.language, t]); // eslint-disable-line react-hooks/exhaustive-deps
+
   let body: JSX.Element | null = null;
   if (ready) {
     if (sync.recovery) body = <AuthScreen initialMode="reset" onDone={() => {}} />; // arrived from a password-reset e-mail
@@ -114,6 +121,7 @@ export function Root() {
     else body = (
       <DataProvider settings={settings}>
         <ToastProvider>
+          <SaverNudgeBanner />
           <BrowserRouter>
             <Routes>
               <Route path="auth" element={<AuthRoute />} />

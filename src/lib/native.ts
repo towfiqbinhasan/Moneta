@@ -112,6 +112,30 @@ export function nativeHaptic(ms: number) {
 /* ------------------------- Notifications -------------------------- */
 
 const DAILY_ID = 1001;
+const SAVER_ID_BASE = 2001;
+const SAVER_SLOTS_MAX = 20;
+const SAVER_CHANNEL = 'moneta-saver';
+
+export interface SaverNudgeMsg {
+  title: string;
+  body: string;
+  largeBody: string;
+}
+
+async function ensureSaverChannel() {
+  if (platform !== 'android') return;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  await LocalNotifications.createChannel({
+    id: SAVER_CHANNEL,
+    name: 'Smart Saver & Motivation',
+    description: 'Friendly reminders to spend less and grow your savings',
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+    lights: true,
+    lightColor: '#2563ff',
+  }).catch(() => {});
+}
 
 export async function nativeNotifyPermission() {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -126,13 +150,79 @@ export async function nativeDailyReminder(enabled: boolean, time: string, title:
   await LocalNotifications.cancel({ notifications: [{ id: DAILY_ID }] }).catch(() => {});
   if (!enabled) return;
   if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
+  await ensureSaverChannel();
   const [hour, minute] = time.split(':').map(Number);
   await LocalNotifications.schedule({
-    notifications: [{ id: DAILY_ID, title, body, schedule: { on: { hour, minute }, allowWhileIdle: true } }],
+    notifications: [{
+      id: DAILY_ID,
+      title,
+      body,
+      channelId: SAVER_CHANNEL,
+      smallIcon: 'ic_stat_moneta',
+      largeIcon: 'ic_moneta_notif',
+      iconColor: '#2563ff',
+      foreground: true,
+      autoCancel: true,
+      isExactNotification: false,
+      schedule: { on: { hour, minute }, allowWhileIdle: true },
+    }],
   });
 }
 
-export async function nativeNotify(title: string, body: string) {
+/** Schedule repeating friendly motivational saver notifications across waking hours (9:00–21:00). */
+export async function nativeSaverNudges(enabled: boolean, intervalHours: number, messages: SaverNudgeMsg[], summaryText: string) {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
-  await LocalNotifications.schedule({ notifications: [{ id: Math.floor(Math.random() * 1e6) + 2000, title, body }] });
+  const cancelList = Array.from({ length: SAVER_SLOTS_MAX }, (_, i) => ({ id: SAVER_ID_BASE + i }));
+  await LocalNotifications.cancel({ notifications: cancelList }).catch(() => {});
+  if (!enabled || !messages.length) return;
+  const perm = await LocalNotifications.checkPermissions();
+  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') {
+    if ((await LocalNotifications.requestPermissions()).display !== 'granted') return;
+  } else if (perm.display !== 'granted') {
+    return;
+  }
+  await ensureSaverChannel();
+  const step = Math.max(1, Math.min(6, Math.round(intervalHours)));
+  const hours: number[] = [];
+  for (let h = 9; h <= 21; h += step) hours.push(h);
+  const notifications = hours.map((hour, i) => {
+    const msg = messages[i % messages.length];
+    return {
+      id: SAVER_ID_BASE + i,
+      title: msg.title,
+      body: msg.body,
+      largeBody: msg.largeBody,
+      summaryText,
+      channelId: SAVER_CHANNEL,
+      smallIcon: 'ic_stat_moneta',
+      largeIcon: 'ic_moneta_notif',
+      iconColor: '#2563ff',
+      foreground: true,
+      autoCancel: true,
+      isExactNotification: false,
+      schedule: { on: { hour, minute: 0 }, allowWhileIdle: true },
+    };
+  });
+  await LocalNotifications.schedule({ notifications });
+}
+
+export async function nativeNotify(title: string, body: string, largeBody?: string, summaryText?: string) {
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
+  await ensureSaverChannel();
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: Math.floor(Math.random() * 1e6) + 3000,
+      title,
+      body,
+      largeBody: largeBody ?? body,
+      summaryText,
+      channelId: SAVER_CHANNEL,
+      smallIcon: 'ic_stat_moneta',
+      largeIcon: 'ic_moneta_notif',
+      iconColor: '#2563ff',
+      foreground: true,
+      autoCancel: true,
+    }],
+  });
 }

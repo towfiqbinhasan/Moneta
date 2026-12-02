@@ -236,6 +236,7 @@ export interface Settings {
   widgets: { id: WidgetId; visible: boolean }[];
   lock: { enabled: boolean; pinHash?: string; salt?: string; pinLength?: number; biometricId?: string };
   dailyReminder: { enabled: boolean; time: string };
+  saverNudge: { enabled: boolean; intervalHours: 1 | 2 | 3 | 4 | 6 };
   activeTripId?: string;
   lastAccountId?: string;
   ratesFetchedAt?: number;

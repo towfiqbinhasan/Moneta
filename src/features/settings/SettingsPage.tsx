@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown, ArrowUp, ChevronRight, Cloud, Database, Eye, EyeOff, Globe, Lock, Palette, RefreshCw, Bell, Coins, LayoutDashboard,
-  Moon, Sun, MonitorSmartphone, UserRound, BookOpen, FileDown, HardDrive, Check,
+  Moon, Sun, MonitorSmartphone, UserRound, BookOpen, FileDown, HardDrive, Check, Sparkles,
 } from 'lucide-react';
 import { STYLES, isDark, themeId } from '@/theme/theme';
 import { useData } from '@/hooks/useData';
@@ -19,7 +19,7 @@ import { DATE_FORMATS, formatDate, formatMoney, parseAmount } from '@/lib/format
 import { defaultDecimals, defaultPosition, defaultSymbol } from '@/lib/currency';
 import { fetchRates, perBase, rebaseManualRates, setManualRate } from '@/lib/rates';
 import { biometricAvailable, hashPin, registerBiometric } from '@/lib/lock';
-import { requestPermission } from '@/lib/notify';
+import { requestPermission, sendMotivationalNudge } from '@/lib/notify';
 import { backupJSON, exportCSV, restoreJSON, wipeAll } from '@/lib/export';
 import { countDemo, removeDemo, seedDemo } from '@/db/demo';
 import { AppUpdateButton } from '@/components/AppUpdate';
@@ -387,8 +387,33 @@ function RemindersSection() {
   const { t } = useTranslation();
   const toast = useToast();
   const { settings: s } = useData();
+  const nudge = s.saverNudge ?? { enabled: true, intervalHours: 2 as const };
+  const preview = async () => {
+    await requestPermission();
+    await sendMotivationalNudge(t);
+    toast(t('saver.testSent'));
+  };
   return (
     <Section id="reminders" icon={<Bell size={16} />} title={t('settings.reminders')}>
+      <Toggle checked={nudge.enabled} onChange={async (v) => {
+        if (v && !(await requestPermission())) toast(t('reminder.denied'), undefined, 'warn');
+        patchSettings({ saverNudge: { ...nudge, enabled: v } });
+      }} label={t('saver.nudge')} desc={t('saver.nudgeDesc')} />
+      {nudge.enabled && (
+        <div className="space-y-3">
+          <Field label={t('saver.interval')}>
+            <Segmented<'1' | '2' | '3' | '4' | '6'>
+              value={String(nudge.intervalHours) as '1' | '2' | '3' | '4' | '6'}
+              onChange={(v) => patchSettings({ saverNudge: { ...nudge, intervalHours: Number(v) as 1 | 2 | 3 | 4 | 6 } })}
+              options={(['1', '2', '3', '4', '6'] as const).map((hours) => ({ value: hours, label: t('saver.everyHours', { hours }) }))}
+            />
+          </Field>
+          <Button variant="soft" size="sm" onClick={preview}>
+            <Sparkles size={15} /> {t('saver.test')}
+          </Button>
+        </div>
+      )}
+      <div className="m-rule my-1" />
       <Toggle checked={s.dailyReminder.enabled} onChange={async (v) => {
         if (v && !(await requestPermission())) toast(t('reminder.denied'), undefined, 'warn');
         patchSettings({ dailyReminder: { ...s.dailyReminder, enabled: v } });
