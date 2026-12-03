@@ -1,8 +1,10 @@
 import { Capacitor } from '@capacitor/core';
+import { NativeBiometric } from '@capgo/capacitor-native-biometric';
 
 /**
  * App lock: PIN (salted SHA-256) and optional biometric via WebAuthn platform
- * authenticator. This is a local privacy gate, not data encryption.
+ * authenticator (web) or the phone's fingerprint/face prompt (native app).
+ * This is a local privacy gate, not data encryption.
  */
 
 const enc = new TextEncoder();
@@ -23,10 +25,14 @@ export async function verifyPin(pin: string, hash: string, salt: string) {
   return (await hashPin(pin, salt)).hash === hash;
 }
 
+const native = Capacitor.isNativePlatform();
+/** Native prompt needs no stored key; this marker just means "enabled on this phone". */
+const NATIVE_ID = 'native';
+const nativeVerify = () => NativeBiometric.verifyIdentity({ title: 'Moneta', reason: 'Unlock Moneta' }).then(() => true, () => false);
+
 export async function biometricAvailable(): Promise<boolean> {
-  // Android/iOS WebViews don't expose passkeys to apps, so the phone app uses PIN only.
-  if (Capacitor.isNativePlatform()) return false;
   try {
+    if (native) return (await NativeBiometric.isAvailable()).isAvailable;
     return !!window.PublicKeyCredential && (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
   } catch {
     return false;
@@ -34,6 +40,7 @@ export async function biometricAvailable(): Promise<boolean> {
 }
 
 export async function registerBiometric(): Promise<string | null> {
+  if (native) return (await nativeVerify()) ? NATIVE_ID : null;
   try {
     const cred = (await navigator.credentials.create({
       publicKey: {
@@ -52,6 +59,7 @@ export async function registerBiometric(): Promise<string | null> {
 }
 
 export async function verifyBiometric(id: string): Promise<boolean> {
+  if (native) return id === NATIVE_ID && nativeVerify();
   try {
     const res = await navigator.credentials.get({
       publicKey: {
