@@ -127,6 +127,12 @@ body {
     border: var(--card-border);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
+    transition: box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+  }
+  /* Clickable cards lift a little on hover. */
+  a.m-card:hover, button.m-card:hover, .m-card.cursor-pointer:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card), 0 14px 32px -18px rgb(var(--brand) / 0.45);
   }
   .m-tile {
     background: rgb(var(--ink) / 0.035);
@@ -140,6 +146,7 @@ body {
     border-radius: var(--radius-ctl);
     font-family: inherit;
   }
+  .m-input:hover { border-color: rgb(var(--brand) / 0.45); }
   .m-input:focus { border-color: rgb(var(--brand)); box-shadow: 0 0 0 4px rgb(var(--brand) / 0.15); }
   .m-btn {
     @apply inline-flex select-none items-center justify-center gap-2 font-semibold transition-all duration-150 disabled:pointer-events-none disabled:opacity-40;
@@ -151,8 +158,18 @@ body {
     background-image: linear-gradient(135deg, rgb(var(--brand)) 30%, rgb(var(--brand-3)) 140%);
     box-shadow: 0 10px 24px -10px rgb(var(--brand) / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.18);
   }
-  .m-btn-primary:hover { filter: brightness(1.08); }
+  .m-btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+  .m-btn-primary:hover { filter: brightness(1.08); box-shadow: 0 14px 30px -10px rgb(var(--brand) / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.22); }
+  /* Light sweep across the main button on hover */
+  .m-btn-primary::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform 0.7s ease;
+  }
+  .m-btn-primary:hover::after { transform: translateX(120%); }
   .m-btn-soft { @apply bg-brand/10 text-brand hover:bg-brand/15; }
+  .m-btn-soft:hover, .m-btn-danger:hover { transform: translateY(-1px); }
+  .m-tile { transition: background-color 0.25s ease, transform 0.25s ease; }
   .m-btn-ghost { @apply text-ink hover:bg-ink/5; }
   .m-btn-danger { @apply bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400; }
   .m-sheet {
@@ -225,13 +242,24 @@ body {
    Motion
    ===================================================================== */
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px) scale(0.995); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes check-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); } }
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .animate-rise { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.animate-page { animation: page-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-page { animation: page-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Every page's blocks rise in one after another (header, filters, cards…). */
+.animate-page > * > * { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-page > * > *:nth-child(2) { animation-delay: 50ms; }
+.animate-page > * > *:nth-child(3) { animation-delay: 100ms; }
+.animate-page > * > *:nth-child(4) { animation-delay: 150ms; }
+.animate-page > * > *:nth-child(5) { animation-delay: 200ms; }
+.animate-page > * > *:nth-child(6) { animation-delay: 250ms; }
+.animate-page > * > *:nth-child(n + 7) { animation-delay: 300ms; }
+/* A sticky header must not get a transform (it would break sticky on phones). */
+.animate-page > * > header { animation-name: fade-in-only; }
+@keyframes fade-in-only { from { opacity: 0; } to { opacity: 1; } }
 .animate-shake { animation: shake 0.45s ease both; }
 .animate-float { animation: float 3.2s ease-in-out infinite; }
 .check-draw { stroke-dasharray: 24; animation: check-draw 0.45s 0.1s ease-out both; }

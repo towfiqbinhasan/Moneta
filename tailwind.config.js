@@ -20,9 +20,9 @@ export default {
         pop: { '0%': { transform: 'scale(.92)', opacity: 0 }, '100%': { transform: 'scale(1)', opacity: 1 } },
       },
       animation: {
-        'slide-up': 'slide-up .25s cubic-bezier(.2,.8,.2,1)',
-        'fade-in': 'fade-in .2s ease-out',
-        pop: 'pop .18s ease-out',
+        'slide-up': 'slide-up .38s cubic-bezier(.16,1,.3,1)',
+        'fade-in': 'fade-in .25s ease-out',
+        pop: 'pop .26s cubic-bezier(.16,1,.3,1)',
       },
     },
   },

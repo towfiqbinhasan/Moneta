@@ -4,7 +4,8 @@ import { addDays, addMonths, endOfMonth, parseISO, startOfMonth } from 'date-fns
 import { useIsDesktop } from '@/hooks/useMedia';
 import { TxTable } from './TxTable';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Lightbulb, Receipt, Scale } from 'lucide-react';
+import { accent } from '@/theme/accents';
 import { useData } from '@/hooks/useData';
 import { Button, EmptyState, Input, PageHeader, Select } from '@/components/ui';
 import { EMPTY_FILTER, FilterBar, useFiltered, type TxFilter } from './Filters';
@@ -113,7 +114,7 @@ export function TransactionsPage() {
               key={m}
               type="button"
               onClick={() => pickMode(m)}
-              className={cx('h-9 shrink-0 rounded-full px-3.5 text-xs font-medium transition', dateMode === m ? 'bg-ink text-surface' : 'bg-ink/5 text-ink hover:bg-ink/10')}
+              className={cx('h-9 shrink-0 rounded-full px-4 text-xs font-semibold transition-all duration-300 active:scale-95', dateMode === m ? 'bg-brand text-white shadow-[0_6px_18px_-6px_rgb(var(--brand))]' : 'bg-ink/5 text-ink/80 hover:bg-ink/10 hover:text-ink')}
             >
               {label}
             </button>
@@ -190,11 +191,28 @@ export function TransactionsPage() {
         )}
       </div>
       {list.length > 0 && (
-        <div className="my-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-          <div className="m-card p-3 "><div className="text-xs text-muted">{t('tx.income')}</div><div className="font-semibold tabular text-emerald-600 dark:text-emerald-400">{money(tt.income)}</div></div>
-          <div className="m-card p-3 "><div className="text-xs text-muted">{t('tx.expense')}</div><div className="font-semibold tabular">{money(tt.expense)}</div></div>
-          <div className="m-card hidden p-3 md:block"><div className="text-xs text-muted">{t('report.net')}</div><div className={`font-semibold tabular ${tt.net < 0 ? 'text-red-500' : ''}`}>{money(tt.net, undefined, { sign: true })}</div></div>
-          <div className="m-card hidden p-3 md:block"><div className="text-xs text-muted">{t('table.hint')}</div><div className="truncate text-xs text-muted">{t('table.hintText')}</div></div>
+        <div className="my-3.5 grid grid-cols-2 gap-2.5 text-sm md:grid-cols-4">
+          {[
+            { label: t('tx.income'), value: money(tt.income), hue: 'emerald', icon: ArrowDownLeft },
+            { label: t('tx.expense'), value: money(tt.expense), hue: 'rose', icon: ArrowUpRight },
+            { label: t('report.net'), value: money(tt.net, undefined, { sign: true }), hue: tt.net < 0 ? 'rose' : 'sky', icon: Scale, wide: true },
+          ].map((k) => {
+            const a = accent(k.hue);
+            return (
+              <div key={k.label} className={cx('m-card relative flex items-center gap-3 overflow-hidden p-3', k.wide && 'hidden md:flex')} style={{ backgroundImage: `linear-gradient(135deg, ${a.soft}, transparent 70%)` }}>
+                <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: a.grad }} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: a.grad, boxShadow: a.glow }}><k.icon size={18} /></span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: a.text }}>{k.label}</div>
+                  <div className="truncate text-base font-bold tabular">{k.value}</div>
+                </div>
+              </div>
+            );
+          })}
+          <div className="m-card hidden items-center gap-3 border-dashed p-3 md:flex">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-500"><Lightbulb size={18} /></span>
+            <div className="min-w-0"><div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('table.hint')}</div><div className="line-clamp-2 text-xs text-muted">{t('table.hintText')}</div></div>
+          </div>
         </div>
       )}
       {list.length === 0 ? (

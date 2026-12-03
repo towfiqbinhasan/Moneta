@@ -131,8 +131,11 @@ export function PageHeader({ title, back, action, subtitle }: { title: ReactNode
         </IconButton>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xl font-bold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
+        <h1 className="flex items-center gap-2.5 truncate text-xl font-bold tracking-tight text-ink">
+          <span aria-hidden className="h-5 w-1.5 shrink-0 rounded-full" style={{ background: 'linear-gradient(180deg, rgb(var(--brand)), rgb(var(--brand-3)))', boxShadow: '0 0 12px rgb(var(--brand) / .6)' }} />
+          <span className="truncate">{title}</span>
+        </h1>
+        {subtitle && <p className="truncate ps-4 text-xs text-muted">{subtitle}</p>}
       </div>
       {action}
     </header>
@@ -143,8 +146,9 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center animate-rise">
       <div className="relative mb-5">
-        <div className="absolute inset-0 scale-125 rounded-full bg-brand/10 blur-xl" />
-        <div className="relative grid h-20 w-20 place-items-center rounded-full bg-brand/10 text-brand animate-float">{icon}</div>
+        <div className="absolute inset-0 scale-150 rounded-full bg-brand/15 blur-2xl" />
+        <div className="absolute inset-0 animate-ping rounded-full bg-brand/10 [animation-duration:2.6s]" />
+        <div className="relative grid h-20 w-20 place-items-center rounded-full text-brand ring-1 ring-brand/25 animate-float" style={{ background: 'radial-gradient(circle at 30% 25%, rgb(var(--brand) / .25), rgb(var(--brand) / .08))' }}>{icon}</div>
       </div>
       <h3 className="text-lg font-semibold text-ink">{title}</h3>
       {text && <p className="mt-1 max-w-xs text-sm text-muted">{text}</p>}

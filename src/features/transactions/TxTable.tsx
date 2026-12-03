@@ -160,29 +160,32 @@ export function TxTable({ txs, limit = Infinity }: { txs: Transaction[]; limit?:
             const cat = categories.find((c) => c.id === x.categoryId);
             const parent = cat?.parentId ? categories.find((c) => c.id === cat.parentId) : undefined;
             const isSel = sel.has(x.id);
+            const hue = x.type === 'transfer' ? '#2563ff' : cat?.color ?? '#7a7f87';
             return (
               <tr
                 key={x.id}
                 onClick={(e) => (e.shiftKey || e.metaKey || e.ctrlKey || sel.size ? toggle(i, e.shiftKey) : openAdd({ tx: x }))}
                 onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 200), tx: x }); }}
-                className={cx('group cursor-pointer border-b border-dashed border-line/70 transition-colors last:border-0', isSel ? 'bg-brand/10' : 'hover:bg-ink/[.035]')}
+                className={cx('group relative cursor-pointer border-b border-line/40 transition-colors last:border-0', isSel ? 'bg-brand/10' : 'hover:bg-[--hue-soft]')}
+                style={{ ['--hue-soft' as string]: `${hue}12` }}
               >
-                <td className="px-3 py-2.5" onClick={(e) => { e.stopPropagation(); toggle(i, e.shiftKey); }}>
+                <td className="relative px-3 py-2.5" onClick={(e) => { e.stopPropagation(); toggle(i, e.shiftKey); }}>
+                  <span aria-hidden className="absolute inset-y-2 start-0 w-[3px] origin-center scale-y-0 rounded-full transition-transform duration-300 group-hover:scale-y-100" style={{ background: hue }} />
                   <Check checked={isSel} onChange={() => {}} className={cx(!isSel && !sel.size && 'opacity-0 group-hover:opacity-100')} />
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 tabular text-muted">{date(x.date, settings.dateFormat)}<span className="ms-1.5 text-[11px] opacity-70">{x.date.slice(11, 16)}</span></td>
+                <td className="whitespace-nowrap px-3 py-2.5 tabular"><span className="text-ink/85">{date(x.date, settings.dateFormat)}</span><span className="ms-2 rounded-md bg-ink/5 px-1.5 py-0.5 text-[10.5px] text-muted">{x.date.slice(11, 16)}</span></td>
                 <td className="px-3 py-2.5">
                   <span className="flex items-center gap-2.5">
-                    {x.type === 'transfer' ? <IconTile color="#2563ff" size={30}><ArrowLeftRight size={15} /></IconTile> : <IconTile color={cat?.color ?? '#7a7f87'} size={30}><Icon name={cat?.icon ?? 'circle-ellipsis'} size={15} /></IconTile>}
-                    <span className="truncate font-medium">{x.type === 'transfer' ? `${accName(x.accountId)} → ${accName(x.toAccountId)}` : parent ? `${parent.name} · ${cat!.name}` : cat?.name ?? t('cat.uncategorized')}</span>
+                    <span className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">{x.type === 'transfer' ? <IconTile color={hue} size={30}><ArrowLeftRight size={15} /></IconTile> : <IconTile color={hue} size={30}><Icon name={cat?.icon ?? 'circle-ellipsis'} size={15} /></IconTile>}</span>
+                    <span className="truncate rounded-full px-2.5 py-0.5 text-[13px] font-medium" style={{ background: `${hue}1a`, color: `color-mix(in srgb, ${hue} 70%, rgb(var(--ink)))` }}>{x.type === 'transfer' ? `${accName(x.accountId)} → ${accName(x.toAccountId)}` : parent ? `${parent.name} · ${cat!.name}` : cat?.name ?? t('cat.uncategorized')}</span>
                   </span>
                 </td>
                 <td className="max-w-[280px] px-3 py-2.5">
                   <span className="block truncate">{x.note}</span>
                   {x.tags.length > 0 && <span className="flex flex-wrap gap-1">{x.tags.map((g) => <span key={g} className="rounded-full bg-brand/10 px-1.5 text-[10px] text-brand">#{g}</span>)}</span>}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-muted">{x.type === 'transfer' ? '' : accName(x.accountId)}</td>
-                <td className={cx('whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular', x.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : x.type === 'transfer' ? 'text-brand' : '')}>
+                <td className="whitespace-nowrap px-3 py-2.5">{x.type !== 'transfer' && <span className="inline-flex items-center gap-1.5 rounded-lg bg-ink/5 px-2 py-0.5 text-xs text-ink/80"><Wallet size={12} className="text-muted" />{accName(x.accountId)}</span>}</td>
+                <td className={cx('whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular', x.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : x.type === 'transfer' ? 'text-brand' : 'text-rose-600 dark:text-rose-400')}>
                   {x.type === 'expense' ? '−' : x.type === 'income' ? '+' : ''}{money(x.amount, x.currency)}
                   {x.currency !== settings.baseCurrency && <span className="block text-[11px] font-normal text-muted">≈ {d.base(x.amount, x.currency)}</span>}
                 </td>
