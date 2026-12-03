@@ -1,4 +1,6 @@
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Sector, Tooltip, XAxis, YAxis } from 'recharts';
+import type { PieSectorDataItem } from 'recharts/types/polar/Pie';
 import { useTranslation } from 'react-i18next';
 import { useData } from '@/hooks/useData';
 
@@ -25,21 +27,49 @@ function TipBox({ label, rows }: { label?: string; rows: { name: string; value: 
   );
 }
 
+/** Active slice grows outward with a soft halo ring; others fade. */
+function ActiveSlice(p: PieSectorDataItem) {
+  const { cx, cy, innerRadius = 0, outerRadius = 0, startAngle, endAngle, fill } = p;
+  return (
+    <g style={{ filter: `drop-shadow(0 4px 10px ${fill}66)` }}>
+      <Sector cx={cx} cy={cy} innerRadius={innerRadius - 2} outerRadius={outerRadius + 6} startAngle={startAngle} endAngle={endAngle} fill={fill} cornerRadius={4} />
+      <Sector cx={cx} cy={cy} innerRadius={outerRadius + 9} outerRadius={outerRadius + 12} startAngle={startAngle} endAngle={endAngle} fill={fill} opacity={0.45} cornerRadius={2} />
+    </g>
+  );
+}
+
 export function CategoryDonut({ data }: { data: { name: string; value: number; color: string }[] }) {
   const { money } = useData();
+  const [active, setActive] = useState<number>();
   const total = data.reduce((a, b) => a + b.value, 0);
+  const cur = active !== undefined ? data[active] : undefined;
   return (
-    <div className="relative h-44 w-44 shrink-0">
+    <div className="relative h-44 w-44 shrink-0 [&_*:focus]:outline-none" onMouseLeave={() => setActive(undefined)}>
       <ResponsiveContainer>
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="100%" paddingAngle={data.length > 1 ? 1.5 : 0} stroke="rgb(var(--card))" strokeWidth={2} isAnimationActive>
-            {data.map((d) => <Cell key={d.name} fill={d.color} />)}
+          <Pie
+            data={data} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="86%"
+            paddingAngle={data.length > 1 ? 2 : 0} cornerRadius={4} stroke="none"
+            activeIndex={active} activeShape={ActiveSlice}
+            onMouseEnter={(_, i) => setActive(i)} onClick={(_, i) => setActive(active === i ? undefined : i)}
+            animationBegin={0} animationDuration={900} animationEasing="ease-out"
+          >
+            {data.map((d, i) => <Cell key={d.name} fill={d.color} style={{ opacity: active === undefined || active === i ? 1 : 0.35, transition: 'opacity .25s', cursor: 'pointer' }} />)}
           </Pie>
-          <Tooltip content={({ payload }) => payload?.[0] ? <TipBox rows={[{ name: String(payload[0].name), value: `${money(Number(payload[0].value))} · ${total > 0 ? Math.round((Number(payload[0].value) / total) * 100) : 0}%`, color: (payload[0].payload as { color: string }).color }]} /> : null} />
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-        <span className="text-sm font-bold tabular text-ink">{money(total, undefined, { compact: true })}</span>
+        <div key={active ?? -1} className="flex max-w-[6.5rem] flex-col items-center animate-[page-in_.25s_ease-out]">
+          {cur ? (
+            <>
+              <span className="w-full truncate text-[11px] font-medium text-muted">{cur.name}</span>
+              <span className="text-sm font-bold tabular" style={{ color: cur.color }}>{money(cur.value, undefined, { compact: true })}</span>
+              <span className="text-[11px] font-semibold tabular text-muted">{total > 0 ? Math.round((cur.value / total) * 100) : 0}%</span>
+            </>
+          ) : (
+            <span className="text-sm font-bold tabular text-ink">{money(total, undefined, { compact: true })}</span>
+          )}
+        </div>
       </div>
     </div>
   );
