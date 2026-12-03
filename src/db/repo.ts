@@ -2,7 +2,7 @@ import { db, type SyncTable } from './db';
 import { dedupeCategories } from './dedupe';
 import type { Base, Settings } from './types';
 import { uid } from '@/lib/utils';
-import { scheduleSync } from '@/lib/sync';
+import { LOCAL_ONLY, scheduleSync } from '@/lib/sync';
 
 /**
  * Small repository layer. Every write stamps timestamps; every delete writes a
@@ -65,8 +65,11 @@ export async function getSettings(): Promise<Settings | undefined> {
 export async function patchSettings(patch: Partial<Settings>) {
   const cur = await db.settings.get('app');
   if (!cur) return;
-  await db.settings.put({ ...cur, ...patch, updatedAt: Date.now() });
-  scheduleSync();
+  // Device-only fields must not bump updatedAt, or this device's stale shared settings
+  // (e.g. no avatar) would win last-write-wins and wipe edits made on another device.
+  const shared = Object.keys(patch).some((k) => !LOCAL_ONLY.includes(k as keyof Settings));
+  await db.settings.put({ ...cur, ...patch, updatedAt: shared ? Date.now() : cur.updatedAt });
+  if (shared) scheduleSync();
 }
 
 /**
