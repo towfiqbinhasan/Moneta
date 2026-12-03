@@ -25,8 +25,8 @@ export const supabase: SupabaseClient | null = syncEnabled
   ? createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   : null;
 
-/** Device-local settings that never travel between devices. */
-export const LOCAL_ONLY: (keyof Settings)[] = ['lock', 'lastSyncAt', 'lastPullAt', 'ratesFetchedAt', 'lastAccountId', 'syncUserId'];
+/** Device-local sync bookkeeping that never travels between devices. Everything else syncs. */
+export const LOCAL_ONLY: (keyof Settings)[] = ['lastSyncAt', 'lastPullAt', 'ratesFetchedAt', 'syncUserId'];
 
 interface Row {
   user_id: string;
@@ -373,7 +373,9 @@ export async function syncNow(): Promise<{ pushed: number; pulled: number }> {
         if (local && row.data && typeof row.data === 'object' && (fresh || row.updated_at > local.updatedAt)) {
           const remote = row.data as Partial<Settings>;
           const keep = Object.fromEntries(LOCAL_ONLY.map((k) => [k, local[k]]));
-          await db.settings.put({ ...local, ...remote, ...keep, id: 'app', updatedAt: row.updated_at } as Settings);
+          // The PIN syncs; the biometric key only works on the device that registered it.
+          const lock = remote.lock ? { ...remote.lock, biometricId: local.lock?.biometricId } : local.lock;
+          await db.settings.put({ ...local, ...remote, ...keep, lock, id: 'app', updatedAt: row.updated_at } as Settings);
           pulled++;
         }
         continue;
@@ -411,6 +413,7 @@ export async function syncNow(): Promise<{ pushed: number; pulled: number }> {
   if (s2 && s2.setupDone && s2.updatedAt > since) {
     const shared = { ...s2 } as Partial<Settings>;
     LOCAL_ONLY.forEach((k) => delete shared[k]);
+    if (shared.lock) shared.lock = { ...shared.lock, biometricId: undefined };
     push.push({ user_id: user.id, tbl: 'settings', id: 'app', data: shared, updated_at: s2.updatedAt, deleted: false });
   }
   for (let i = 0; i < push.length; i += 500) {

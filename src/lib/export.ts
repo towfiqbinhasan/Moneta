@@ -176,7 +176,7 @@ export async function restoreJSON(file: File) {
         await db.table(t).bulkPut(incoming.map((r) => ({ ...r, updatedAt: now })));
       } else if (t === 'settings') {
         // This device's sync bookkeeping (account, clocks, lock) is not part of the backup.
-        const keep = localSettings ? Object.fromEntries(LOCAL_ONLY.map((k) => [k, localSettings[k]])) : {};
+        const keep = localSettings ? Object.fromEntries([...LOCAL_ONLY, 'lock' as const].map((k) => [k, localSettings[k]])) : {};
         await db.table(t).clear();
         await db.table(t).bulkPut(incoming.map((r) => ({ ...r, ...keep, lastSyncAt: 0, updatedAt: now })));
       } else {
