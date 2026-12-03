@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { addMonths } from 'date-fns';
+import { addMonths, format } from 'date-fns';
 import {
-  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, ChevronRight, Gauge, Lightbulb, ListOrdered,
+  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, CalendarRange, ChevronRight, Gauge, Lightbulb, ListOrdered,
   Moon, Palette, PieChart, Plane, Settings2, Sparkles, Sun, Target, TrendingDown, TrendingUp, Wallet, BarChart3, LineChart, Receipt,
 } from 'lucide-react';
 import { useData } from '@/hooks/useData';
@@ -168,11 +168,12 @@ function QuickWidget() {
       {actions.map((a) => {
         const ac = accent(a.hue);
         return (
-          <button key={a.label} onClick={a.run} className="m-card group flex min-w-0 flex-col items-center gap-1.5 px-1 py-3 transition active:scale-95">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl text-white transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-4deg]" style={{ background: ac.grad, boxShadow: ac.glow }}>
+          <button key={a.label} onClick={a.run} className="m-card group relative flex min-w-0 flex-col items-center gap-2 overflow-hidden px-1 py-3.5 transition duration-300 hover:-translate-y-0.5 active:scale-95" style={{ backgroundImage: `radial-gradient(120% 90% at 50% 0%, ${ac.soft}, transparent 70%)` }}>
+            <span className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-60 transition-opacity group-hover:opacity-100" style={{ background: `linear-gradient(90deg, transparent, ${ac.dot}, transparent)` }} />
+            <span className="relative grid h-11 w-11 place-items-center rounded-2xl text-white ring-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" style={{ background: ac.grad, boxShadow: ac.glow, ['--tw-ring-color' as string]: ac.soft }}>
               <a.icon size={20} />
             </span>
-            <span className="w-full truncate text-center text-[11px] font-semibold">{a.label}</span>
+            <span className="w-full truncate text-center text-[11px] font-semibold transition-colors" style={{ color: ac.text }}>{a.label}</span>
           </button>
         );
       })}
@@ -185,16 +186,20 @@ function SummaryWidget() {
   const { transactions, ctx, money, settings } = useData();
   const now = new Date();
   const hues = { daily: 'amber', weekly: 'sky', monthly: 'violet' } as const;
+  const icons = { daily: Sun, weekly: CalendarRange, monthly: CalendarDays } as const;
   const cells = (['daily', 'weekly', 'monthly'] as const).map((p) => ({ p, tt: totals(txIn(transactions, rangeFor(p, now, settings)), ctx) }));
   return (
     <div className="grid grid-cols-3 gap-2">
       {cells.map(({ p, tt }) => {
         const a = accent(hues[p]);
         return (
-          <div key={p} className="m-card relative min-w-0 overflow-hidden px-2 py-3 text-center">
-            <span className="absolute inset-x-0 top-0 h-1" style={{ background: a.grad }} />
-            <div className="truncate text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: a.text }}>{t(`dash.spent.${p}`)}</div>
-            <CountUp value={tt.expense} format={(v) => money(v, undefined, { compact: tt.expense >= 10000, trim: true })} className="mt-1 block truncate text-base font-bold tabular" />
+          <div key={p} className="m-card relative flex min-w-0 items-center justify-center gap-2.5 overflow-hidden px-2 py-3" style={{ backgroundImage: `linear-gradient(135deg, ${a.soft}, transparent 65%)` }}>
+            <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: a.grad, boxShadow: `0 0 12px ${a.dot}` }} />
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl sm:grid" style={{ background: a.soft, color: a.dot }}>{(() => { const I = icons[p]; return <I size={17} />; })()}</span>
+            <div className="min-w-0 text-center sm:text-start">
+              <div className="truncate text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: a.text }}>{t(`dash.spent.${p}`)}</div>
+              <CountUp value={tt.expense} format={(v) => money(v, undefined, { compact: tt.expense >= 10000, trim: true })} className="mt-0.5 block truncate text-lg font-bold tabular" />
+            </div>
           </div>
         );
       })}
@@ -359,7 +364,7 @@ function Top5Widget() {
             <IconTile color={c.category?.color ?? '#7a7f87'} size={34}><Icon name={c.category?.icon ?? 'circle-ellipsis'} size={17} /></IconTile>
             <div className="min-w-0 flex-1">
               <div className="flex justify-between gap-2 text-sm"><span className="truncate">{c.category?.name ?? t('cat.uncategorized')}</span><span className="tabular font-semibold">{money(c.value, undefined, { trim: true })}</span></div>
-              <ProgressBar pct={max > 0 ? c.value / max : 0} color={c.category?.color} className="mt-1 h-1.5" />
+              <ProgressBar pct={max > 0 ? c.value / max : 0} color={c.category?.color} className="mt-1.5 h-2" />
             </div>
           </div>
         ))}
@@ -408,11 +413,25 @@ function ComparisonWidget() {
           <div className="truncate text-xs text-muted">{money(cur.expense, undefined, { trim: true })} {t('dash.vs')} {money(prev.expense, undefined, { trim: true })}</div>
         </div>
       </div>
+      <div className="mt-3 space-y-1.5 text-[11px]">
+        {[{ label: t('dash.spent.monthly'), v: cur.expense, c: up ? '#e34948' : '#16a34a' }, { label: t('dash.vs') + ' ' + format(prevRange.start, 'MMM'), v: prev.expense, c: 'rgb(var(--muted))' }].map((r) => (
+          <div key={r.label} className="flex items-center gap-2">
+            <span className="w-16 shrink-0 truncate text-muted">{r.label}</span>
+            <ProgressBar pct={Math.max(cur.expense, prev.expense) ? r.v / Math.max(cur.expense, prev.expense) : 0} color={r.c} className="h-2 flex-1" />
+            <span className="w-16 shrink-0 text-end font-semibold tabular">{money(r.v, undefined, { compact: true })}</span>
+          </div>
+        ))}
+      </div>
       {tips.length > 0 && (
-        <ul className="m-rule mt-3 space-y-2 pt-3">
-          {tips.slice(0, 3).map((x, i) => (
-            <li key={i} className="flex gap-2 text-sm"><Lightbulb size={16} className={`mt-0.5 shrink-0 ${x.tone === 'bad' ? 'text-red-500' : x.tone === 'good' ? 'text-emerald-500' : 'text-amber-500'}`} />{t(x.key, x.vars)}</li>
-          ))}
+        <ul className="mt-3 space-y-2">
+          {tips.slice(0, 3).map((x, i) => {
+            const c = x.tone === 'bad' ? '#e34948' : x.tone === 'good' ? '#16a34a' : '#eda100';
+            return (
+              <li key={i} className="flex gap-2.5 rounded-xl px-3 py-2 text-sm ring-1" style={{ background: `${c}14`, ['--tw-ring-color' as string]: `${c}33` }}>
+                <Lightbulb size={16} className="mt-0.5 shrink-0" style={{ color: c }} />{t(x.key, x.vars)}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>
@@ -430,12 +449,13 @@ function GoalsWidget() {
         {goals.map((g) => {
           const s = goalStatus(g, goalEntries);
           return (
-            <Link to="/goals" key={g.id} className="flex w-20 shrink-0 flex-col items-center text-center transition active:scale-95">
-              <ProgressRing pct={s.pct} color={g.color} size={68} stroke={6}>
-                {g.image ? <img src={g.image} alt="" className="h-[50px] w-[50px] rounded-full object-cover" /> : <Icon name={g.icon} size={22} style={{ color: g.color }} />}
+            <Link to="/goals" key={g.id} className="group flex w-28 shrink-0 flex-col items-center rounded-2xl px-2 pb-2.5 pt-3 text-center ring-1 transition duration-300 hover:-translate-y-0.5 active:scale-95" style={{ background: `linear-gradient(180deg, ${g.color}1f, transparent)`, ['--tw-ring-color' as string]: `${g.color}33` }}>
+              <ProgressRing pct={s.pct} color={g.color} size={72} stroke={6}>
+                {g.image ? <img src={g.image} alt="" className="h-[52px] w-[52px] rounded-full object-cover transition-transform duration-300 group-hover:scale-105" /> : <Icon name={g.icon} size={24} style={{ color: g.color }} />}
               </ProgressRing>
-              <span className="mt-1.5 line-clamp-1 text-xs font-semibold">{g.name}</span>
-              <span className="text-[11px] text-muted">{Math.round(s.pct * 100)}% · {money(s.saved, g.currency, { compact: true })}</span>
+              <span className="mt-2 line-clamp-1 w-full text-xs font-semibold">{g.name}</span>
+              <span className="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold tabular" style={{ background: `${g.color}26`, color: g.color }}>{Math.round(s.pct * 100)}%</span>
+              <span className="mt-1 text-[10.5px] text-muted tabular">{money(s.saved, g.currency, { compact: true })} / {money(g.target, g.currency, { compact: true })}</span>
             </Link>
           );
         })}
@@ -443,6 +463,8 @@ function GoalsWidget() {
     </Card>
   );
 }
+
+const HEALTH_MAX: Record<string, number> = { savings: 40, budgets: 30, stability: 15, debt: 15 };
 
 function HealthWidget() {
   const { t } = useTranslation();
@@ -455,10 +477,13 @@ function HealthWidget() {
       <CardTitle icon={<Gauge size={15} />} hue="teal">{t('dash.health')}</CardTitle>
       <div className="flex items-center gap-4">
         <ProgressRing pct={h.score / 100} color={color} size={84} stroke={9}><CountUp value={h.score} format={(v) => String(Math.round(v))} className="text-xl" /></ProgressRing>
-        <div className="flex-1 space-y-1 text-xs">
+        <div className="flex-1 space-y-1.5 text-xs">
           <div className="font-bold" style={{ color }}>{t(h.score >= 70 ? 'health.good' : h.score >= 45 ? 'health.ok' : 'health.poor')}</div>
           {(Object.entries(h.parts) as [string, number][]).map(([k, v]) => (
-            <div key={k} className="flex justify-between text-muted"><span>{t(`health.${k}`)}</span><span className="tabular text-ink">{v}/{{ savings: 40, budgets: 30, stability: 15, debt: 15 }[k]}</span></div>
+            <div key={k}>
+              <div className="flex justify-between text-muted"><span>{t(`health.${k}`)}</span><span className="tabular text-ink">{v}/{HEALTH_MAX[k]}</span></div>
+              <ProgressBar pct={v / HEALTH_MAX[k]} color={color} className="mt-0.5 h-1" />
+            </div>
           ))}
         </div>
       </div>

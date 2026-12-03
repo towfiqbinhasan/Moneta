@@ -79,15 +79,27 @@ export function CategoryDonut({ data }: { data: { name: string; value: number; c
 export function DailyBars({ data, height = 160 }: { data: { label: string; value: number; tip: string }[]; height?: number }) {
   const { money } = useData();
   const { t } = useTranslation();
+  const [active, setActive] = useState<number>();
+  const c = SERIES.expense;
   return (
-    <div style={{ height }}>
+    <div style={{ height }} className="[&_*:focus]:outline-none" onMouseLeave={() => setActive(undefined)}>
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="20%">
-          <CartesianGrid vertical={false} stroke="rgb(var(--line))" strokeDasharray="0" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} />
-          <YAxis hide />
-          <Tooltip cursor={{ fill: 'rgb(var(--ink) / 0.05)' }} content={({ payload }) => payload?.[0] ? <TipBox label={(payload[0].payload as { tip: string }).tip} rows={[{ name: t('tx.expense'), value: money(Number(payload[0].value)), color: SERIES.expense }]} /> : null} />
-          <Bar dataKey="value" fill={SERIES.expense} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        <BarChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="22%" onMouseMove={(e) => setActive(e?.activeTooltipIndex)}>
+          <defs>
+            <linearGradient id="daily-bar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={c} />
+              <stop offset="100%" stopColor={c} stopOpacity={0.45} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke="rgb(var(--line))" strokeDasharray="4 6" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} tickMargin={6} />
+          <YAxis hide domain={[0, (max: number) => max * 1.1 || 1]} />
+          <Tooltip cursor={false} content={({ payload }) => payload?.[0] ? <TipBox label={(payload[0].payload as { tip: string }).tip} rows={[{ name: t('tx.expense'), value: money(Number(payload[0].value)), color: c }]} /> : null} />
+          <Bar dataKey="value" fill="url(#daily-bar)" radius={[6, 6, 2, 2]} maxBarSize={26} background={{ fill: 'rgb(var(--ink) / 0.04)', radius: 6 } as object} animationDuration={800} animationEasing="ease-out">
+            {data.map((d, i) => (
+              <Cell key={d.label + i} style={{ opacity: active === undefined || active === i ? 1 : 0.4, transition: 'opacity .2s', filter: active === i ? `drop-shadow(0 0 6px ${c}99)` : undefined }} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
