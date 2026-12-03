@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Sector, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Sector, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PieSectorDataItem } from 'recharts/types/polar/Pie';
 import { useTranslation } from 'react-i18next';
 import { useData } from '@/hooks/useData';
@@ -59,12 +59,13 @@ export function CategoryDonut({ data }: { data: { name: string; value: number; c
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-        <div key={active ?? -1} className="flex max-w-[6.5rem] flex-col items-center animate-[page-in_.25s_ease-out]">
+        <div key={active ?? -1} className="flex max-w-[5.75rem] flex-col items-center gap-0.5 animate-[page-in_.25s_ease-out]">
           {cur ? (
             <>
-              <span className="w-full truncate text-[11px] font-medium text-muted">{cur.name}</span>
-              <span className="text-sm font-bold tabular" style={{ color: cur.color }}>{money(cur.value, undefined, { compact: true })}</span>
-              <span className="text-[11px] font-semibold tabular text-muted">{total > 0 ? Math.round((cur.value / total) * 100) : 0}%</span>
+              {/* Two wrapped lines fit the hole; one truncated line hid most names. */}
+              <span className="line-clamp-2 break-words text-[11px] font-semibold leading-tight text-ink">{cur.name}</span>
+              <span className="text-sm font-bold tabular text-ink">{money(cur.value, undefined, { compact: true })}</span>
+              <span className="rounded-full px-1.5 text-[10px] font-bold tabular text-ink ring-1" style={{ backgroundColor: `${cur.color}33`, ["--tw-ring-color" as string]: cur.color }}>{total > 0 ? Math.round((cur.value / total) * 100) : 0}%</span>
             </>
           ) : (
             <span className="text-sm font-bold tabular text-ink">{money(total, undefined, { compact: true })}</span>
@@ -96,26 +97,37 @@ export function DailyBars({ data, height = 160 }: { data: { label: string; value
 export function IncomeExpenseLines({ data, height = 180 }: { data: { label: string; income: number; expense: number }[]; height?: number }) {
   const { money } = useData();
   const { t } = useTranslation();
+  const series = (['income', 'expense'] as const).map((k) => ({ k, color: SERIES[k] }));
   return (
-    <div style={{ height }}>
+    <div style={{ height }} className="[&_*:focus]:outline-none">
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="rgb(var(--line))" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} />
-          <YAxis hide />
+        <AreaChart data={data} margin={{ top: 12, right: 12, left: 12, bottom: 0 }}>
+          <defs>
+            {series.map(({ k, color }) => (
+              <linearGradient key={k} id={`ie-${k}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid vertical={false} stroke="rgb(var(--line))" strokeDasharray="4 6" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} padding={{ left: 8, right: 8 }} tickMargin={8} />
+          <YAxis hide domain={[0, (max: number) => max * 1.15 || 1]} />
           <Tooltip
-            cursor={{ stroke: 'rgb(var(--muted))', strokeDasharray: '3 3' }}
+            cursor={{ stroke: 'rgb(var(--muted) / 0.5)', strokeDasharray: '3 3' }}
             content={({ payload, label }) => payload?.length ? (
-              <TipBox label={String(label)} rows={[
-                { name: t('tx.income'), value: money(Number(payload.find((p) => p.dataKey === 'income')?.value ?? 0)), color: SERIES.income },
-                { name: t('tx.expense'), value: money(Number(payload.find((p) => p.dataKey === 'expense')?.value ?? 0)), color: SERIES.expense },
-              ]} />
+              <TipBox label={String(label)} rows={series.map(({ k, color }) => ({ name: t(`tx.${k}`), value: money(Number(payload.find((p) => p.dataKey === k)?.value ?? 0)), color }))} />
             ) : null}
           />
-          <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-xs text-muted">{t(`tx.${v}`)}</span>} />
-          <Line type="monotone" dataKey="income" stroke={SERIES.income} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: 'rgb(var(--card))' }} activeDot={{ r: 5 }} />
-          <Line type="monotone" dataKey="expense" stroke={SERIES.expense} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: 'rgb(var(--card))' }} activeDot={{ r: 5 }} />
-        </LineChart>
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 6 }} formatter={(v) => <span className="text-xs text-muted">{t(`tx.${v}`)}</span>} />
+          {series.map(({ k, color }) => (
+            <Area
+              key={k} type="monotone" dataKey={k} stroke={color} strokeWidth={2.5} strokeLinecap="round" fill={`url(#ie-${k})`}
+              dot={false} activeDot={{ r: 5, fill: color, stroke: 'rgb(var(--card))', strokeWidth: 2, style: { filter: `drop-shadow(0 0 6px ${color})` } }}
+              animationDuration={1000} animationEasing="ease-out"
+            />
+          ))}
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );
