@@ -17,6 +17,7 @@ import { AccountMenu, ConflictDialog, SyncBadge } from '@/components/Account';
 import { useToast } from '@/components/Toast';
 import { patchSettings } from '@/db/repo';
 import { isDark } from '@/theme/theme';
+import { accent, type AccentName } from '@/theme/accents';
 import { restoreJSON } from '@/lib/export';
 import { useSync } from '@/lib/sync';
 import { CommandPalette } from './desktop/CommandPalette';
@@ -39,7 +40,7 @@ export const useImport = () => useContext(ImportCtx);
 
 const SIDEBAR_KEY = 'moneta.sidebar';
 
-interface NavDef { to: string; icon: typeof Home; label: string; end?: boolean; kbd?: string }
+interface NavDef { to: string; icon: typeof Home; label: string; end?: boolean; kbd?: string; hue?: AccentName }
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -101,25 +102,25 @@ export function AppShell() {
   ];
   const groups: { title: string; items: NavDef[] }[] = [
     { title: t('navg.overview'), items: [
-      { to: '/', icon: Home, label: t('nav.home'), end: true, kbd: 'G H' },
-      { to: '/transactions', icon: List, label: t('nav.transactions'), kbd: 'G T' },
-      { to: '/reports', icon: BarChart3, label: t('nav.reports'), kbd: 'G R' },
+      { to: '/', icon: Home, label: t('nav.home'), end: true, kbd: 'G H', hue: 'indigo' },
+      { to: '/transactions', icon: List, label: t('nav.transactions'), kbd: 'G T', hue: 'sky' },
+      { to: '/reports', icon: BarChart3, label: t('nav.reports'), kbd: 'G R', hue: 'violet' },
     ] },
     { title: t('navg.plan'), items: [
-      { to: '/budgets', icon: PiggyBank, label: t('nav.budgets'), kbd: 'G B' },
-      { to: '/goals', icon: Target, label: t('nav.goals'), kbd: 'G G' },
-      { to: '/bills', icon: Bell, label: t('nav.bills') },
-      { to: '/recurring', icon: Repeat, label: t('nav.recurring') },
+      { to: '/budgets', icon: PiggyBank, label: t('nav.budgets'), kbd: 'G B', hue: 'emerald' },
+      { to: '/goals', icon: Target, label: t('nav.goals'), kbd: 'G G', hue: 'fuchsia' },
+      { to: '/bills', icon: Bell, label: t('nav.bills'), hue: 'amber' },
+      { to: '/recurring', icon: Repeat, label: t('nav.recurring'), hue: 'teal' },
     ] },
     { title: t('navg.money'), items: [
-      { to: '/accounts', icon: Wallet, label: t('nav.accounts'), kbd: 'G A' },
-      { to: '/debts', icon: HandCoins, label: t('nav.debts'), kbd: 'G D' },
-      { to: '/split', icon: Users, label: t('nav.split') },
-      { to: '/trips', icon: Plane, label: t('nav.trips') },
+      { to: '/accounts', icon: Wallet, label: t('nav.accounts'), kbd: 'G A', hue: 'sky' },
+      { to: '/debts', icon: HandCoins, label: t('nav.debts'), kbd: 'G D', hue: 'orange' },
+      { to: '/split', icon: Users, label: t('nav.split'), hue: 'violet' },
+      { to: '/trips', icon: Plane, label: t('nav.trips'), hue: 'teal' },
     ] },
     { title: t('navg.manage'), items: [
-      { to: '/categories', icon: Shapes, label: t('nav.categories'), kbd: 'G C' },
-      { to: '/settings', icon: Settings, label: t('nav.settings'), kbd: 'G S' },
+      { to: '/categories', icon: Shapes, label: t('nav.categories'), kbd: 'G C', hue: 'rose' },
+      { to: '/settings', icon: Settings, label: t('nav.settings'), kbd: 'G S', hue: 'indigo' },
     ] },
   ];
 
@@ -138,7 +139,7 @@ export function AppShell() {
             <button onClick={() => open()} title={t('tx.add')} className={cx('m-btn m-btn-primary mb-4 h-11 text-sm', collapsed && '!px-0')}>
               <Plus size={20} /> {!collapsed && t('tx.add')}
             </button>
-            <nav className="-mx-1 flex-1 space-y-4 overflow-y-auto px-1 no-scrollbar">
+            <nav className="-mx-1 flex-1 space-y-4 overflow-y-auto px-1.5 no-scrollbar">
               {groups.map((g) => (
                 <div key={g.title}>
                   {!collapsed && <div className="m-label mb-1 px-3 !text-[10px]">{g.title}</div>}
@@ -147,24 +148,30 @@ export function AppShell() {
                       key={n.to} to={n.to} end={n.end} title={collapsed ? n.label : undefined}
                       className={({ isActive }) => cx(
                         'group relative flex h-10 items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200',
-                        collapsed ? 'justify-center' : 'px-3',
-                        isActive ? 'bg-brand/10 text-brand' : 'text-ink/75 hover:translate-x-0.5 hover:bg-ink/5 hover:text-ink rtl:hover:-translate-x-0.5',
+                        collapsed ? 'justify-center' : 'px-1.5',
+                        isActive ? 'text-ink' : 'text-ink/75 hover:translate-x-0.5 hover:bg-ink/5 hover:text-ink rtl:hover:-translate-x-0.5',
                       )}
+                      style={({ isActive }) => isActive ? { background: `linear-gradient(90deg, ${accent(n.hue ?? 'indigo').soft}, transparent)` } : undefined}
                     >
-                      {({ isActive }) => (
+                      {({ isActive }) => {
+                        const a = accent(n.hue ?? 'indigo');
+                        return (
                         <>
-                          <span className={cx('absolute start-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand transition-all duration-300', isActive ? 'opacity-100' : 'scale-y-0 opacity-0')} />
-                          <n.icon size={19} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
+                          <span className={cx('absolute -start-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full transition-all duration-300', isActive ? 'opacity-100' : 'scale-y-0 opacity-0')} style={{ background: a.dot, boxShadow: `0 0 10px ${a.dot}` }} />
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-all duration-300 group-hover:scale-110" style={isActive ? { background: a.grad, color: '#fff', boxShadow: a.glow } : { background: a.soft, color: a.text }}>
+                            <n.icon size={16} strokeWidth={isActive ? 2.4 : 2} />
+                          </span>
                           {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
                           {!collapsed && n.kbd && <kbd className="hidden rounded px-1 text-[9px] text-muted opacity-0 transition group-hover:opacity-100 lg:block">{n.kbd}</kbd>}
                         </>
-                      )}
+                        );
+                      }}
                     </NavLink>
                   ))}
                 </div>
               ))}
             </nav>
-            <div className={cx('mt-3 flex items-center gap-2 border-t border-line/60 pt-3', collapsed && 'flex-col')}>
+            <div className={cx('mt-3 flex items-center gap-2 rounded-2xl bg-ink/[.04] p-2 ring-1 ring-line/60', collapsed && 'flex-col')}>
               <AccountMenu placement="up" onShortcuts={() => setHelp(true)} />
               {!collapsed && (
                 <div className="min-w-0 flex-1">

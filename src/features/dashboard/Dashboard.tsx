@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { addMonths, format } from 'date-fns';
@@ -7,6 +7,7 @@ import {
   Moon, Palette, PieChart, Plane, Settings2, Sparkles, Sun, Target, TrendingDown, TrendingUp, Wallet, BarChart3, LineChart, Receipt,
 } from 'lucide-react';
 import { useData } from '@/hooks/useData';
+import { useMedia } from '@/hooks/useMedia';
 import { Avatar, Button, Card, CardTitle, EmptyState, IconTile } from '@/components/ui';
 import { ProgressBar, ProgressRing, StateBadge, STATE_COLOR } from '@/components/Progress';
 import { CategoryDonut, DailyBars, IncomeExpenseLines } from '@/components/charts';
@@ -78,16 +79,13 @@ export function Dashboard() {
         </div>
       </header>
 
-      {/* Wide widgets take a full row; the ones between them flow as a masonry
-          (CSS columns), so short cards never leave holes under them. */}
+      {/* Wide widgets take a full row; the ones between them flow as a masonry. */}
       <div className="space-y-3.5">
         {segments(settings.widgets.filter((w) => w.visible && W[w.id]).map((w) => w.id)).map((seg, si) =>
           seg.wide ? (
             <Widget key={seg.ids[0]} C={W[seg.ids[0]]} i={seg.start} />
           ) : (
-            <div key={'m' + si} className="gap-3.5 lg:columns-2 2xl:columns-3 [&>*]:mb-3.5 [&>*]:break-inside-avoid [&>*:last-child]:mb-0 lg:[&>*:last-child]:mb-3.5 lg:-mb-3.5">
-              {seg.ids.map((id, k) => <Widget key={id} C={W[id]} i={seg.start + k} />)}
-            </div>
+            <Masonry key={'m' + si} ids={seg.ids} start={seg.start} W={W} />
           ),
         )}
       </div>
@@ -377,6 +375,58 @@ function Widget({ C, i }: { C: () => JSX.Element | null; i: number }) {
   return <div className="min-w-0 animate-rise empty:hidden" style={stagger(i)}><C /></div>;
 }
 
+/**
+ * Each widget goes to the currently shortest column (measured), and the last card
+ * of every column stretches, so columns end level with no empty gap below.
+ */
+function Masonry({ ids, start, W }: { ids: WidgetId[]; start: number; W: Record<string, () => JSX.Element | null> }) {
+  const xl = useMedia('(min-width: 1536px)');
+  const lg = useMedia('(min-width: 1024px)');
+  const n = xl ? 3 : lg ? 2 : 1;
+  const els = useRef(new Map<WidgetId, HTMLElement>());
+  const [heights, setHeights] = useState<Record<string, number>>({});
+  useLayoutEffect(() => {
+    // Natural height = card top to its last child's bottom + bottom padding, so a
+    // stretched card doesn't feed its stretched size back into the layout.
+    const natural = (card: Element | null | undefined) => {
+      const last = card?.lastElementChild;
+      if (!card || !last) return 0;
+      const cs = getComputedStyle(card);
+      return Math.round(last.getBoundingClientRect().bottom - card.getBoundingClientRect().top + parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth));
+    };
+    const ro = new ResizeObserver(() => {
+      const next: Record<string, number> = {};
+      els.current.forEach((el, id) => { next[id] = natural(el.firstElementChild?.firstElementChild); });
+      setHeights((h) => (ids.every((id) => h[id] === next[id]) ? h : next));
+    });
+    els.current.forEach((el) => {
+      const card = el.firstElementChild?.firstElementChild;
+      if (card) { ro.observe(card); Array.from(card.children).forEach((c) => ro.observe(c)); }
+    });
+    return () => ro.disconnect();
+  });
+  const cols: WidgetId[][] = Array.from({ length: n }, () => []);
+  const sum = Array(n).fill(0);
+  ids.forEach((id) => {
+    const c = sum.indexOf(Math.min(...sum));
+    cols[c].push(id);
+    sum[c] += (heights[id] ?? 300) + (heights[id] === 0 ? 0 : 14); // hidden widgets take no room
+  });
+  return (
+    <div className="flex items-stretch gap-3.5">
+      {cols.map((col, ci) => (
+        <div key={ci} className="flex min-w-0 flex-1 flex-col gap-3.5">
+          {col.map((id) => (
+            <div key={id} ref={(el) => { if (el) els.current.set(id, el); else els.current.delete(id); }} className="flex flex-col [&:has(>:empty)]:hidden [&:last-child]:flex-1 [&>*]:flex [&>*]:flex-1 [&>*]:flex-col [&>*>*]:flex-1">
+              <Widget C={W[id]} i={start + ids.indexOf(id)} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Split the widget order into full-width items and runs of normal widgets. */
 function segments(ids: WidgetId[]) {
   const out: { wide: boolean; ids: WidgetId[]; start: number }[] = [];
@@ -498,7 +548,9 @@ function RecentWidget() {
   return (
     <Card className="!p-2.5">
       <div className="px-1.5 pt-1"><CardTitle icon={<Receipt size={15} />} hue="sky" action={<Link to="/transactions" className="text-xs font-semibold text-brand">{t('common.seeAll')}</Link>}>{t('dash.recent')}</CardTitle></div>
-      {transactions.slice(0, 6).map((x, i) => <div key={x.id} className="animate-rise" style={stagger(i, 40)}><TxRow tx={x} /></div>)}
+      <div className="divide-y divide-line/50">
+        {transactions.slice(0, 6).map((x, i) => <div key={x.id} className="animate-rise py-0.5" style={stagger(i, 40)}><TxRow tx={x} /></div>)}
+      </div>
     </Card>
   );
 }

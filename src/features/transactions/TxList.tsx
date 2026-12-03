@@ -36,7 +36,8 @@ export function TxRow({ tx }: { tx: Transaction }) {
   const isTransfer = tx.type === 'transfer';
   const title = isTransfer ? `${acc?.name ?? '?'} → ${to?.name ?? '?'}` : (parent ? `${parent.name} · ${cat!.name}` : cat?.name ?? t('cat.uncategorized'));
   const sub = [tx.note, tx.tags.map((x) => '#' + x).join(' '), !isTransfer && acc?.name].filter(Boolean).join(' · ');
-  const color = tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : tx.type === 'expense' ? 'text-ink' : 'text-brand';
+  const color = tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : tx.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-brand';
+  const hue = isTransfer ? '#2a78d6' : cat?.color ?? '#7a7f87';
   const LIMIT = 96;
 
   const onDown = (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false; };
@@ -84,14 +85,15 @@ export function TxRow({ tx }: { tx: Transaction }) {
         onPointerUp={onUp}
         onPointerCancel={() => { start.current = null; setDx(0); }}
         onClick={(e) => { if (moved.current) { e.preventDefault(); return; } openAdd({ tx }); }}
-        className={cx('relative flex w-full touch-pan-y items-center gap-3 rounded-2xl px-2 py-2.5 text-start hover:bg-ink/[.03] active:bg-ink/[.06]', !start.current && 'transition-transform duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]')}
+        className={cx('group relative flex w-full touch-pan-y items-center gap-3 rounded-2xl px-2 py-2.5 text-start hover:bg-[--hue-soft] active:bg-ink/[.06]', !start.current && 'transition-[transform,background-color] duration-300 ease-[cubic-bezier(.2,.9,.3,1.2)]')}
         // Solid only while swiping, so glass themes stay translucent at rest but hide the action colour mid-swipe.
-        style={dx ? { transform: `translateX(${dx}px)`, background: 'rgb(var(--card))' } : undefined}
+        style={{ ['--hue-soft' as string]: `${hue}14`, ...(dx ? { transform: `translateX(${dx}px)`, background: 'rgb(var(--card))' } : {}) }}
       >
+        <span aria-hidden className="absolute inset-y-3 start-0 w-[3px] origin-center scale-y-0 rounded-full transition-transform duration-300 group-hover:scale-y-100" style={{ background: hue }} />
         {isTransfer ? (
-          <IconTile color="#2a78d6"><ArrowLeftRight size={20} /></IconTile>
+          <span className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"><IconTile color={hue}><ArrowLeftRight size={20} /></IconTile></span>
         ) : (
-          <IconTile color={cat?.color ?? '#7a7f87'}><Icon name={cat?.icon ?? 'circle-ellipsis'} size={20} /></IconTile>
+          <span className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"><IconTile color={hue}><Icon name={cat?.icon ?? 'circle-ellipsis'} size={20} /></IconTile></span>
         )}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1 truncate text-[15px] font-medium text-ink">
