@@ -263,7 +263,7 @@ const bn: Record<string, string> = {
   'image.add': "ছবি যোগ করুন",
   'image.badType': "JPG, PNG, WEBP, GIF বা HEIC ছবি বেছে নিন",
   'image.tooBig': "ছবিটি {{mb}} MB-এর চেয়ে বড়",
-  'image.rules': "JPG, PNG, WEBP, GIF বা HEIC · সর্বোচ্চ {{mb}} MB · ছোট করে এই ডিভাইসেই রাখা হয়",
+  'image.rules': "JPG, PNG, WEBP, GIF বা HEIC · সর্বোচ্চ {{mb}} MB · ছোট করে আপনার অ্যাকাউন্টে সিঙ্ক হয়",
   'error.title': "কিছু একটা সমস্যা হয়েছে",
   'error.text': "এই স্ক্রিনে একটি ত্রুটি হয়েছে। আপনার ডেটা নিরাপদ আছে। আবার চেষ্টা করুন বা হোমে ফিরে যান।",
   'error.retry': "আবার চেষ্টা করুন",

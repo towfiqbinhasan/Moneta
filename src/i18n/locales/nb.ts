@@ -263,7 +263,7 @@ const nb: Record<string, string> = {
   'image.add': "Legg til bilde",
   'image.badType': "Velg et JPG-, PNG-, WEBP-, GIF- eller HEIC-bilde",
   'image.tooBig': "Bildet er større enn {{mb}} MB",
-  'image.rules': "JPG, PNG, WEBP, GIF eller HEIC · opptil {{mb}} MB · forminskes og lagres på denne enheten",
+  'image.rules': "JPG, PNG, WEBP, GIF eller HEIC · opptil {{mb}} MB · forminskes og synkroniseres med kontoen din",
   'error.title': "Noe gikk galt",
   'error.text': "Det oppstod en feil på denne skjermen. Dataene dine er trygge. Prøv igjen eller gå til start.",
   'error.retry': "Prøv igjen",

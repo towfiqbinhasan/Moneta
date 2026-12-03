@@ -263,7 +263,7 @@ const hi: Record<string, string> = {
   'image.add': "फ़ोटो जोड़ें",
   'image.badType': "कृपया JPG, PNG, WEBP, GIF या HEIC फ़ोटो चुनें",
   'image.tooBig': "यह फ़ोटो {{mb}} MB से बड़ी है",
-  'image.rules': "JPG, PNG, WEBP, GIF या HEIC · अधिकतम {{mb}} MB · छोटा करके इसी डिवाइस पर सेव होती है",
+  'image.rules': "JPG, PNG, WEBP, GIF या HEIC · अधिकतम {{mb}} MB · छोटा करके आपके अकाउंट में सिंक होती है",
   'error.title': "कुछ गड़बड़ हो गई",
   'error.text': "इस स्क्रीन पर एक गड़बड़ी हुई। आपका डेटा सुरक्षित है। फिर से कोशिश करें या होम पर जाएँ।",
   'error.retry': "फिर से कोशिश करें",

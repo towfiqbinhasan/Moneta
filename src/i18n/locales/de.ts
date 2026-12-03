@@ -263,7 +263,7 @@ const de: Record<string, string> = {
   'image.add': "Bild hinzufügen",
   'image.badType': "Bitte ein JPG-, PNG-, WEBP-, GIF- oder HEIC-Bild wählen",
   'image.tooBig': "Das Bild ist größer als {{mb}} MB",
-  'image.rules': "JPG, PNG, WEBP, GIF oder HEIC · bis {{mb}} MB · wird verkleinert und auf diesem Gerät gespeichert",
+  'image.rules': "JPG, PNG, WEBP, GIF oder HEIC · bis {{mb}} MB · wird verkleinert und mit deinem Konto synchronisiert",
   'error.title': "Etwas ist schiefgelaufen",
   'error.text': "Auf diesem Bildschirm ist ein Fehler aufgetreten. Deine Daten sind sicher. Versuch es erneut oder geh zur Startseite.",
   'error.retry': "Erneut versuchen",

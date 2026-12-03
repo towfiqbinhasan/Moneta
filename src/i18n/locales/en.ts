@@ -263,7 +263,7 @@ const en: Record<string, string> = {
   'image.add': "Add picture",
   'image.badType': "Please choose a JPG, PNG, WEBP, GIF or HEIC image",
   'image.tooBig': "That picture is larger than {{mb}} MB",
-  'image.rules': "JPG, PNG, WEBP, GIF or HEIC · up to {{mb}} MB · resized and stored on this device",
+  'image.rules': "JPG, PNG, WEBP, GIF or HEIC · up to {{mb}} MB · resized and synced to your account",
   'error.title': "Something went wrong",
   'error.text': "This screen hit an error. Your data is safe. Try again, or go back home.",
   'error.retry': "Try again",

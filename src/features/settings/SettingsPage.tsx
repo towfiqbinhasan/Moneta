@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { STYLES, isDark, themeId } from '@/theme/theme';
 import { useData } from '@/hooks/useData';
+import { accent, type AccentName } from '@/theme/accents';
 import { Button, Card, Field, ImagePicker, Input, PageHeader, Segmented, Select, Toggle } from '@/components/ui';
 import { Sheet } from '@/components/Sheet';
 import { ColorPicker, CurrencyPicker } from '@/components/pickers';
@@ -30,11 +31,24 @@ import { BrandBanner, MadeBy } from '@/components/Brand';
 import { useImport } from '../AppShell';
 import { cx } from '@/lib/utils';
 
+const SECTION_HUE: Record<string, AccentName> = {
+  profile: 'violet', language: 'sky', currency: 'emerald', rates: 'teal', appearance: 'fuchsia',
+  widgets: 'indigo', security: 'rose', reminders: 'amber', data: 'orange', sync: 'sky',
+};
+
 function Section({ id, icon, title, children }: { id: string; icon: ReactNode; title: string; children: ReactNode }) {
+  const a = accent(SECTION_HUE[id] ?? 'indigo');
   return (
     <section id={id} className="scroll-mt-20">
-      <h2 className="m-label mb-2 mt-7 flex items-center gap-2 px-1">{icon}{title}</h2>
-      <Card className="space-y-4 animate-rise">{children}</Card>
+      <h2 className="mb-2.5 mt-8 flex items-center gap-2.5 px-1">
+        <span className="grid h-8 w-8 place-items-center rounded-xl text-white [&_svg]:h-4 [&_svg]:w-4" style={{ background: a.grad, boxShadow: a.glow }}>{icon}</span>
+        <span className="m-label !text-[11px]" style={{ color: a.text }}>{title}</span>
+        <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${a.line}, transparent)` }} />
+      </h2>
+      <Card className="relative space-y-4 overflow-hidden animate-rise" style={{ backgroundImage: `radial-gradient(90% 60% at 0% 0%, ${a.soft}, transparent 60%)` }}>
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, ${a.dot}, transparent 70%)` }} />
+        {children}
+      </Card>
     </section>
   );
 }
@@ -298,9 +312,11 @@ function ProfileSection() {
   const [name, setName] = useState(s.profile.name);
   return (
     <Section id="profile" icon={<UserRound size={16} />} title={t('profile.title')}>
-      <div className="flex items-center gap-4">
-        <ImagePicker value={s.profile.avatar} onChange={(v) => patchSettings({ profile: { ...s.profile, avatar: v } })} maxSide={400} round />
-        <div className="min-w-0 flex-1">
+      <div className="flex items-start gap-5">
+        <div className="w-40 shrink-0 text-[10.5px] leading-snug [&_.rounded-full]:ring-4 [&_.rounded-full]:ring-violet-500/25">
+          <ImagePicker value={s.profile.avatar} onChange={(v) => patchSettings({ profile: { ...s.profile, avatar: v } })} maxSide={400} round />
+        </div>
+        <div className="min-w-0 flex-1 pt-3">
           <Field label={t('profile.name')}>
             <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name !== s.profile.name && patchSettings({ profile: { ...s.profile, name: name.trim() } })} placeholder={t('profile.namePh')} maxLength={40} />
           </Field>
