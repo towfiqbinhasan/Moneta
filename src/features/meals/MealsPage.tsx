@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { addMonths, eachDayOfInterval, endOfMonth, format, parse } from 'date-fns';
 import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Minus, Moon, Plus, Sun, Trash2 } from 'lucide-react';
 import { useData } from '@/hooks/useData';
-import { Button, Card, Field, Input, PageHeader } from '@/components/ui';
+import { Button, Card, Input, PageHeader } from '@/components/ui';
 import { db } from '@/db/db';
 import { save } from '@/db/repo';
 import type { MealMonth } from '@/db/types';
@@ -59,7 +59,7 @@ export function MealsPage() {
   const file = `moneta-meals-${month}`;
   const title = `${t('nav.meals')} · ${date(first, 'MMMM yyyy')}`;
   const exportPdf = () => pdfTable(title, [
-    [t('meal.dayRate'), money(m.dayRate)], [t('meal.nightRate'), money(m.nightRate)], [t('meal.cost'), money(sum.cost)],
+    [t('meal.rate'), money(m.dayRate)], [t('meal.cost'), money(sum.cost)],
     [t('meal.deposited'), money(sum.deposited)], [balanceLabel, money(Math.abs(sum.balance))],
   ], head, table((v) => money(v)), `${file}.pdf`);
 
@@ -119,14 +119,9 @@ export function MealsPage() {
 
         <Card>
           <div className="mb-2 font-semibold">{t('meal.rate')}</div>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label={t('meal.dayRate')}>
-              <Input key={`d${id}${rec?.dayRate}`} inputMode="decimal" defaultValue={m.dayRate || ''} onBlur={(e) => put(() => ({ dayRate: parseAmount(e.target.value) || 0 }))} />
-            </Field>
-            <Field label={t('meal.nightRate')}>
-              <Input key={`n${id}${rec?.nightRate}`} inputMode="decimal" defaultValue={m.nightRate || ''} onBlur={(e) => put(() => ({ nightRate: parseAmount(e.target.value) || 0 }))} />
-            </Field>
-          </div>
+          {/* One rate for every meal, day or night. */}
+          <Input key={`r${id}${rec?.dayRate}`} inputMode="decimal" defaultValue={m.dayRate || ''} placeholder="0"
+            onBlur={(e) => { const r = parseAmount(e.target.value) || 0; put(() => ({ dayRate: r, nightRate: r })); }} />
           <div className="mt-1 text-xs text-muted">{t('meal.rateHint')}</div>
         </Card>
 
