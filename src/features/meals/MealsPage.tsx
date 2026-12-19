@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addMonths, eachDayOfInterval, endOfMonth, format, parse } from 'date-fns';
-import { ChevronLeft, ChevronRight, Minus, Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, FileText, Minus, Moon, Plus, Sun, Trash2 } from 'lucide-react';
 import { useData } from '@/hooks/useData';
 import { Button, Card, Field, Input, PageHeader } from '@/components/ui';
 import { db } from '@/db/db';
@@ -10,7 +10,8 @@ import { save } from '@/db/repo';
 import type { MealMonth } from '@/db/types';
 import { parseAmount } from '@/lib/format';
 import { isoDay } from '@/lib/period';
-import { cx, uid } from '@/lib/utils';
+import { csvTable, pdfTable, xlsxTable } from '@/lib/export';
+import { cx, round, uid } from '@/lib/utils';
 
 /** Totals for one month: meals eaten × rate vs money deposited. balance > 0 = you get money back. */
 export function mealSummary(m: Pick<MealMonth, 'days' | 'dayRate' | 'nightRate' | 'deposits'>) {
@@ -43,6 +44,25 @@ export function MealsPage() {
   const first = parse(month, 'yyyy-MM', new Date());
   const days = eachDayOfInterval({ start: first, end: endOfMonth(first) }).map(isoDay);
   const sum = mealSummary(m);
+  // Final list: every day with meals, its cost at the month's rates, then totals and the settlement.
+  const balanceLabel = sum.balance >= 0 ? t('meal.refund') : t('meal.payable');
+  const head = [t('export.date'), t('meal.dayMeals'), t('meal.nightMeals'), t('meal.total'), t('meal.cost')];
+  const table = <C,>(fmt: (v: number) => C) => [
+    ...days.filter((d) => m.days[d]).map((d) => {
+      const [a, b] = m.days[d];
+      return [date(d), a, b, a + b, fmt(a * m.dayRate + b * m.nightRate)];
+    }),
+    [t('meal.total'), sum.day, sum.night, sum.day + sum.night, fmt(sum.cost)],
+    [t('meal.deposited'), '', '', '', fmt(sum.deposited)],
+    [balanceLabel, '', '', '', fmt(Math.abs(sum.balance))],
+  ];
+  const file = `moneta-meals-${month}`;
+  const title = `${t('nav.meals')} · ${date(first, 'MMMM yyyy')}`;
+  const exportPdf = () => pdfTable(title, [
+    [t('meal.dayRate'), money(m.dayRate)], [t('meal.nightRate'), money(m.nightRate)], [t('meal.cost'), money(sum.cost)],
+    [t('meal.deposited'), money(sum.deposited)], [balanceLabel, money(Math.abs(sum.balance))],
+  ], head, table((v) => money(v)), `${file}.pdf`);
+
   const [depAmount, setDepAmount] = useState('');
   const [depDate, setDepDate] = useState(isoDay(new Date()));
 
@@ -125,6 +145,29 @@ export function MealsPage() {
               </span>
             </div>
           ))}
+        </Card>
+
+        <Card>
+          <div className="mb-2 font-semibold">{t('meal.finalList')}</div>
+          {sum.day + sum.night === 0 ? <div className="text-sm text-muted">{t('meal.noMeals')}</div> : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm tabular">
+                <thead><tr className="text-muted">{head.map((h, i) => <th key={h} className={cx('py-1 font-medium', i ? 'text-end' : 'text-start')}>{h}</th>)}</tr></thead>
+                <tbody className="divide-y divide-line">
+                  {table((v) => money(v)).map((r, i, all) => (
+                    <tr key={i} className={i >= all.length - 3 ? 'font-semibold' : ''}>
+                      {r.map((v, j) => <td key={j} className={cx('py-1.5', j ? 'text-end' : 'text-start')}>{v}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="soft" onClick={exportPdf}><FileText size={16} />PDF</Button>
+            <Button variant="soft" onClick={() => xlsxTable(head, table((v) => round(v, 2)), `${file}.xlsx`)}><FileSpreadsheet size={16} />Excel</Button>
+            <Button variant="soft" onClick={() => csvTable(head, table((v) => round(v, 2)), `${file}.csv`)}><FileDown size={16} />CSV</Button>
+          </div>
         </Card>
 
         <Card className="!py-1">

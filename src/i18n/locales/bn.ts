@@ -437,5 +437,7 @@ const bn: Record<string, string> = {
   'meal.rate': 'প্রতি মিলের রেট', 'meal.dayRate': 'দিনের মিল', 'meal.nightRate': 'রাতের মিল',
   'meal.rateHint': 'মাস শেষে রেট দিন বা বদলান — হিসাব সাথে সাথে আপডেট হবে।',
   'meal.deposits': 'মিলে দেওয়া টাকা', 'meal.amount': 'টাকা', 'meal.daily': 'প্রতিদিনের মিল', 'meal.fill': 'পুরো মাস ১ + ১',
+  'meal.finalList': 'চূড়ান্ত হিসাব', 'meal.total': 'মোট', 'meal.refund': 'ফেরত পাবেন', 'meal.payable': 'দিতে হবে',
+  'meal.noMeals': 'এই মাসে এখনো কোনো মিল গোনা হয়নি।',
 };
 export default bn;

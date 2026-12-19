@@ -37,23 +37,42 @@ function rows(txs: Transaction[], c: ExportCtx) {
 const HEAD = ['date', 'type', 'amount', 'currency', 'category', 'account', 'note', 'tags'] as const;
 
 export function exportCSV(txs: Transaction[], c: ExportCtx) {
-  const esc = (v: unknown) => {
-    const s = String(v ?? '');
-    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = [HEAD.map((h) => c.t(`export.${h}`)).join(',')];
-  for (const r of rows(txs, c)) lines.push(HEAD.map((h) => esc(r[h])).join(','));
-  // BOM so Excel opens UTF-8 (Bangla, Hindi …) correctly.
-  download('﻿' + lines.join('\n'), `moneta-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+  csvTable(HEAD.map((h) => c.t(`export.${h}`)), rows(txs, c).map((r) => HEAD.map((h) => r[h])), `moneta-${Date.now()}.csv`);
 }
 
 export async function exportXLSX(txs: Transaction[], c: ExportCtx) {
+  await xlsxTable(HEAD.map((h) => c.t(`export.${h}`)), rows(txs, c).map((r) => HEAD.map((h) => r[h])), `moneta-${Date.now()}.xlsx`, HEAD.map((h) => (h === 'note' ? 36 : 16)));
+}
+
+export async function exportPDF(txs: Transaction[], c: ExportCtx, title: string, summary: [string, string][]) {
+  const s = c.settings;
+  const head = ['date', 'type', 'category', 'account', 'note', 'amount'].map((h) => c.t(`export.${h}`));
+  const body = rows(txs, c).map((r, i) => [formatDate(txs[i].date, s), r.type, r.category, r.account, `${r.note} ${r.tags}`, formatMoney(r.amount, r.currency, s)]);
+  await pdfTable(title, summary, head, body, `moneta-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+}
+
+/* ---------- Generic tables (any list: transactions, meals …) ---------- */
+
+type Cell = string | number;
+
+export function csvTable(head: string[], body: Cell[][], file: string) {
+  const cell = (v: unknown) => {
+    const s = String(v ?? '');
+    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [head.map(cell).join(','), ...body.map((r) => r.map(cell).join(','))];
+  // BOM so Excel opens UTF-8 (Bangla, Hindi …) correctly.
+  download('\ufeff' + lines.join('\n'), file, 'text/csv;charset=utf-8');
+}
+
+/** Numbers stay numbers in Excel, so the sheet can sum them. */
+export async function xlsxTable(head: string[], body: Cell[][], file: string, widths?: number[]) {
   const data = [
-    HEAD.map((h) => ({ value: c.t(`export.${h}`), fontWeight: 'bold' as const })),
-    ...rows(txs, c).map((r) => HEAD.map((h) => ({ value: r[h] as string | number, type: h === 'amount' ? Number : String }))),
+    head.map((h) => ({ value: h, fontWeight: 'bold' as const })),
+    ...body.map((r) => r.map((v) => ({ value: v, type: typeof v === 'number' ? Number : String }))),
   ];
-  const blob = (await writeXlsxFile(data as never, { columns: HEAD.map((h) => ({ width: h === 'note' ? 36 : 16 })) })) as unknown as Blob;
-  download(blob, `moneta-${Date.now()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const blob = (await writeXlsxFile(data as never, { columns: head.map((_, i) => ({ width: widths?.[i] ?? 16 })) })) as unknown as Blob;
+  download(blob, file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 
 /**
@@ -61,15 +80,13 @@ export async function exportXLSX(txs: Transaction[], c: ExportCtx) {
  * The report is laid out as HTML and drawn to an image with html2canvas, so every script
  * (Bangla, Devanagari, Arabic …) and every currency sign renders exactly as on screen;
  * pages break between table rows. The libraries load only when someone exports.
+ * The last column is right-aligned (amounts).
  */
-export async function exportPDF(txs: Transaction[], c: ExportCtx, title: string, summary: [string, string][]) {
-  const s = c.settings;
+export async function pdfTable(title: string, summary: [string, string][], head: string[], body: Cell[][], file: string) {
   const [{ default: html2canvas }, { jsPDF }, logo] = await Promise.all([import('html2canvas'), import('jspdf'), logoDataUrl()]);
   const dir = document.documentElement.dir || 'ltr';
-  const body = rows(txs, c)
-    .map((r, i) => `<tr><td>${formatDate(txs[i].date, s)}</td><td>${esc(r.type)}</td><td>${esc(r.category)}</td><td>${esc(r.account)}</td><td>${esc(r.note)} ${esc(r.tags)}</td><td class="n">${formatMoney(r.amount, r.currency, s)}</td></tr>`)
-    .join('');
-
+  const last = head.length - 1;
+  const tr = (r: Cell[], tag: 'td' | 'th') => `<tr>${r.map((v, i) => `<${tag}${i === last ? ' class="n"' : ''}>${esc(String(v))}</${tag}>`).join('')}</tr>`;
   // A4 at 96 dpi is 794 px wide; render off-screen at that width.
   const W = 794;
   const host = document.createElement('div');
@@ -79,12 +96,12 @@ export async function exportPDF(txs: Transaction[], c: ExportCtx, title: string,
     .mrep{font-family:system-ui,'Segoe UI',Roboto,'Noto Sans','Noto Sans Bengali','Noto Sans Devanagari',sans-serif;padding:40px 36px;color:#111;background:#fff}
     .mrep h1{font-size:20px;margin:0 0 4px}.mrep table{width:100%;border-collapse:collapse;font-size:12px;margin-top:16px}
     .mrep th,.mrep td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:start;vertical-align:top}.mrep th{background:#f3f4f6}
-    .mrep .n{text-align:end;white-space:nowrap}.mrep .sum{display:flex;gap:28px;margin-top:8px;font-size:13px}.mrep .sum b{display:block;font-size:16px}
+    .mrep .n{text-align:end;white-space:nowrap}.mrep .sum{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:8px;font-size:13px}.mrep .sum b{display:block;font-size:16px}
     .mrep .foot{margin-top:18px;font-size:10px;color:#889}</style>
   <div class="mrep">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="${logo}" width="44" height="44" alt=""><div><div style="font-weight:800;font-size:22px;letter-spacing:-.02em">Moneta</div><div style="font-size:10px;color:#667;letter-spacing:.08em">Freelance • Work • Earn • Globally</div></div></div>
     <h1>${esc(title)}</h1><div class="sum">${summary.map(([k, v]) => `<div>${esc(k)}<b>${v}</b></div>`).join('')}</div>
-    <table><thead><tr>${['date', 'type', 'category', 'account', 'note', 'amount'].map((h) => `<th${h === 'amount' ? ' class="n"' : ''}>${esc(c.t(`export.${h}`))}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+    <table><thead>${tr(head, 'th')}</thead><tbody>${body.map((r) => tr(r, 'td')).join('')}</tbody></table>
     <div class="foot">${esc(new Date().toLocaleString())}</div>
   </div>`;
   document.body.appendChild(host);
@@ -126,7 +143,7 @@ export async function exportPDF(txs: Transaction[], c: ExportCtx, title: string,
       pdf.text(`${i + 1} / ${breaks.length - 1}`, pw - 36, pdf.internal.pageSize.getHeight() - 16, { align: 'right' });
     }
     pdf.setProperties({ title, creator: 'Moneta' });
-    download(pdf.output('blob'), `moneta-report-${new Date().toISOString().slice(0, 10)}.pdf`, 'application/pdf');
+    download(pdf.output('blob'), file, 'application/pdf');
   } finally {
     host.remove();
   }

@@ -437,5 +437,7 @@ const en: Record<string, string> = {
   'meal.rate': 'Per meal rate', 'meal.dayRate': 'Day meal', 'meal.nightRate': 'Night meal',
   'meal.rateHint': 'Set or change the rate at month end — totals update at once.',
   'meal.deposits': 'Money given for meals', 'meal.amount': 'Amount', 'meal.daily': 'Daily meals', 'meal.fill': 'Fill month 1 + 1',
+  'meal.finalList': 'Final list', 'meal.total': 'Total', 'meal.refund': 'You get back', 'meal.payable': 'You need to pay',
+  'meal.noMeals': 'No meals counted this month yet.',
 };
 export default en;
