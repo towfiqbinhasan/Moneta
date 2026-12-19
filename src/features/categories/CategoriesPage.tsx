@@ -72,7 +72,7 @@ export function CategoriesPage() {
   );
 }
 
-function CategoryForm({ initial, onClose }: { initial: Partial<Category>; onClose: () => void }) {
+export function CategoryForm({ initial, onClose, onSaved }: { initial: Partial<Category>; onClose: () => void; onSaved?: (id: string) => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { categories, transactions } = useData();
@@ -84,7 +84,8 @@ function CategoryForm({ initial, onClose }: { initial: Partial<Category>; onClos
   const submit = async () => {
     if (!c.name?.trim()) return;
     const order = c.order ?? Math.max(0, ...categories.map((x) => x.order)) + 1;
-    await save<Category>('categories', { ...(c as Category), name: c.name.trim(), parentId: c.parentId || undefined, order });
+    const saved = await save<Category>('categories', { ...(c as Category), name: c.name.trim(), parentId: c.parentId || undefined, order });
+    onSaved?.(saved.id);
     onClose();
   };
 

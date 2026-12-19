@@ -4,7 +4,7 @@ import { Download, RefreshCw, Smartphone, X } from 'lucide-react';
 import { Button } from './ui';
 import { useToast } from './Toast';
 import { isNative, platform } from '@/lib/native';
-import { APK_URL, checkApkUpdate, dismiss, downloadApk, installedBuild, isAndroidBrowser, isDismissed, type ApkUpdate } from '@/lib/appUpdate';
+import { APK_URL, checkApkUpdate, dismiss, downloadApk, installedBuild, isAndroidBrowser, isDismissed, liveUpdate, markAppReady, type ApkUpdate } from '@/lib/appUpdate';
 
 /**
  * Top-of-page banner:
@@ -18,7 +18,16 @@ export function AppUpdateBanner() {
 
   useEffect(() => {
     if (!isNative) return;
-    checkApkUpdate().then((u) => { if (u && !isDismissed(`build-${u.build}`)) setUpdate(u); });
+    markAppReady();
+    const check = () => {
+      liveUpdate();
+      checkApkUpdate().then((u) => { if (u && !isDismissed(`build-${u.build}`)) setUpdate(u); });
+    };
+    check();
+    // Also check whenever the app comes back to the foreground.
+    let off: (() => void) | undefined;
+    import('@capacitor/app').then(({ App }) => App.addListener('resume', check)).then((h) => { off = () => h.remove(); });
+    return () => off?.();
   }, []);
 
   if (update) {
@@ -79,9 +88,10 @@ export function AppUpdateButton() {
       <Button variant="soft" disabled={busy} onClick={async () => {
         setBusy(true);
         const u = await checkApkUpdate(true);
+        const live = !u && await liveUpdate();
         setBusy(false);
         if (u) { toast(t('update.available', { build: u.build })); downloadApk(u.url); }
-        else toast(t('update.upToDate'));
+        else toast(t(live ? 'update.live' : 'update.upToDate'));
       }}>
         <RefreshCw size={16} className={busy ? 'animate-spin' : ''} /> {t('update.check')}
       </Button>

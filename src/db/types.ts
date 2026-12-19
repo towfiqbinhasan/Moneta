@@ -102,6 +102,18 @@ export interface DebtPayment {
   date: string;
 }
 
+/** Mess / hostel meal account for one month. id = `meal-<yyyy-MM>` so devices never duplicate a month. */
+export interface MealMonth extends Base {
+  month: string; // yyyy-MM
+  /** Cost of one day meal / one night meal (usually set at month end) */
+  dayRate: number;
+  nightRate: number;
+  /** Meals eaten: 'yyyy-MM-dd' → [day, night] */
+  days: Record<string, [number, number]>;
+  /** Money paid into the meal fund */
+  deposits: DebtPayment[];
+}
+
 export interface Debt extends Base {
   direction: 'owe' | 'owed'; // owe = I owe them; owed = they owe me
   person: string;

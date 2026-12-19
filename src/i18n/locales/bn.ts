@@ -219,7 +219,7 @@ const bn: Record<string, string> = {
   'acc.dedupeDone': '{{count}}টি ডুপ্লিকেট অ্যাকাউন্ট মুছে ফেলা হয়েছে',
   'auth.requiredNote': 'সাইন ইন করলে ডেটা আপনার অ্যাকাউন্টে থাকবে, সব ডিভাইসে পাবেন। অথবা অ্যাকাউন্ট ছাড়াই ব্যবহার করুন:',
   'manual.title': 'ব্যবহার নির্দেশিকা', 'manual.pdf': 'ব্যবহার নির্দেশিকা (PDF)',
-  'update.available': 'নতুন ভার্সন এসেছে (বিল্ড {{build}})', 'update.install': 'আপডেট', 'update.getApp': 'Moneta অ্যান্ড্রয়েড অ্যাপ নিন', 'update.download': 'ডাউনলোড', 'update.later': 'পরে', 'update.downloadAndroid': 'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড (APK)', 'update.check': 'আপডেট চেক করুন', 'update.upToDate': 'আপনার কাছে সর্বশেষ ভার্সন আছে', 'update.build': 'বিল্ড {{build}}',
+  'update.live': 'আপডেট ডাউনলোড হয়েছে — পরের বার Moneta খুললেই চালু হবে', 'update.available': 'নতুন ভার্সন এসেছে (বিল্ড {{build}})', 'update.install': 'আপডেট', 'update.getApp': 'Moneta অ্যান্ড্রয়েড অ্যাপ নিন', 'update.download': 'ডাউনলোড', 'update.later': 'পরে', 'update.downloadAndroid': 'অ্যান্ড্রয়েড অ্যাপ ডাউনলোড (APK)', 'update.check': 'আপডেট চেক করুন', 'update.upToDate': 'আপনার কাছে সর্বশেষ ভার্সন আছে', 'update.build': 'বিল্ড {{build}}',
   'data.removeDemo': 'ডেমো ডেটা মুছুন', 'data.noDemo': 'কোনো ডেমো ডেটা পাওয়া যায়নি',
   'data.removeDemoConfirm': '{{count}}টি ডেমো রেকর্ড মুছবেন? আপনার নিজের এন্ট্রি থাকবে।', 'data.demoRemoved': '{{count}}টি ডেমো রেকর্ড মুছে ফেলা হয়েছে',
   'data.restored': 'ব্যাকআপ রিস্টোর হয়েছে', 'data.reset': 'সব ডেটা মুছুন',
@@ -430,5 +430,12 @@ const bn: Record<string, string> = {
   'saver.m9.t': "🌙 দিনের শেষের হিসাব",
   'saver.m9.b': "আজকের খরচ কেমন হলো? আগামীকাল আরও একটু কম খরচ করুন!",
   'saver.m9.l': "নিজের টাকার হিসাব রাখায় আপনি দারুণ এগিয়েছেন! আজকের খরচগুলো লিখে রাখুন এবং কাল আরও একটু সঞ্চয়ের লক্ষ্য নিন।",
+
+  // Meals (mess)
+  'nav.meals': 'মিল', 'meal.dayMeals': 'দিনের মিল', 'meal.nightMeals': 'রাতের মিল', 'meal.cost': 'মিল খরচ',
+  'meal.deposited': 'জমা দেওয়া টাকা', 'meal.getBack': 'আপনি ফেরত পাবেন {{amount}}', 'meal.due': 'আপনাকে দিতে হবে {{amount}}',
+  'meal.rate': 'প্রতি মিলের রেট', 'meal.dayRate': 'দিনের মিল', 'meal.nightRate': 'রাতের মিল',
+  'meal.rateHint': 'মাস শেষে রেট দিন বা বদলান — হিসাব সাথে সাথে আপডেট হবে।',
+  'meal.deposits': 'মিলে দেওয়া টাকা', 'meal.amount': 'টাকা', 'meal.daily': 'প্রতিদিনের মিল', 'meal.fill': 'পুরো মাস ১ + ১',
 };
 export default bn;

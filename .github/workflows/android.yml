@@ -1,6 +1,7 @@
 # Builds an installable Android APK on every push to main (or by hand from the
 # Actions tab) and publishes it as a GitHub Release, so the phone can download
-# Moneta.apk straight from the repo's "Releases" page.
+# Moneta.apk straight from the repo's "Releases" page. The release also carries
+# web.zip, which installed apps download by themselves as a live update.
 # Add repository secrets VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_SITE_URL
 # (Settings → Secrets and variables → Actions) to enable sign-in in the app.
 name: Android APK
@@ -18,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history to count native changes below
+
+      # versionCode only goes up when native parts change (offset keeps it above the old run-number codes),
+      # so phones are asked to install a new APK only then; everything else arrives as a live update.
+      - name: Native build number
+        run: echo "MONETA_NATIVE_BUILD=$((100 + $(git rev-list --count HEAD -- android capacitor.config.ts package.json)))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -37,6 +45,10 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: ${{ secrets.VITE_SITE_URL }}
+          VITE_WEB_BUILD: ${{ github.run_number }}
+
+      - name: Pack live update
+        run: cd dist && zip -qr ../web.zip .
 
       - run: npx cap sync android
 
@@ -65,7 +77,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: moneta-apk
-          path: Moneta.apk
+          path: |
+            Moneta.apk
+            web.zip
 
       - name: Publish release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -74,7 +88,11 @@ jobs:
           tag_name: android-${{ github.run_number }}
           name: Moneta for Android (build ${{ github.run_number }})
           make_latest: true
-          files: Moneta.apk
+          files: |
+            Moneta.apk
+            web.zip
           body: |
             Download **Moneta.apk** below and open it on your phone (allow "Install unknown apps" when asked).
             Built from ${{ github.sha }}.
+
+            native:${{ env.MONETA_NATIVE_BUILD }}

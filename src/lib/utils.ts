@@ -40,7 +40,7 @@ export function download(content: Blob | string, filename: string, mime = 'text/
 }
 
 /** Resize an image file to a JPEG data URL (for receipts). */
-export function compressImage(file: File, maxSide = 1024, quality = 0.7): Promise<string> {
+export function compressImage(file: File, maxSide = 1024, quality = 0.7, type = 'image/jpeg'): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -50,7 +50,7 @@ export function compressImage(file: File, maxSide = 1024, quality = 0.7): Promis
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(img.src);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      resolve(canvas.toDataURL(type, quality));
     };
     img.onerror = reject;
     img.src = URL.createObjectURL(file);

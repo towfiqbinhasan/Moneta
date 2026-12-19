@@ -22,6 +22,8 @@ const config: CapacitorConfig = {
       splashImmersive: false,
     },
     LocalNotifications: { smallIcon: 'ic_stat_moneta', iconColor: '#2563ff' },
+    // Live updates come from our own GitHub releases (src/lib/appUpdate.ts), not Capgo's cloud; no stats sent.
+    CapacitorUpdater: { autoUpdate: false, statsUrl: '' },
   },
 };
 

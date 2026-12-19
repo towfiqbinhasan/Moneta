@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BarChart3, Bell, ChevronsLeft, FileDown, HandCoins, Home, LayoutGrid, List, Moon, Plane, Plus, PiggyBank, Repeat, Search,
-  Settings, Shapes, Sun, Target, Users, Wallet,
+  Settings, Shapes, Sun, Target, Users, UtensilsCrossed, Wallet,
 } from 'lucide-react';
 import type { Transaction, TxTemplateFields, TxType } from '@/db/types';
 import { QuickAdd } from './transactions/QuickAdd';
@@ -117,6 +117,7 @@ export function AppShell() {
       { to: '/debts', icon: HandCoins, label: t('nav.debts'), kbd: 'G D', hue: 'orange' },
       { to: '/split', icon: Users, label: t('nav.split'), hue: 'violet' },
       { to: '/trips', icon: Plane, label: t('nav.trips'), hue: 'teal' },
+      { to: '/meals', icon: UtensilsCrossed, label: t('nav.meals'), hue: 'amber' },
     ] },
     { title: t('navg.manage'), items: [
       { to: '/categories', icon: Shapes, label: t('nav.categories'), kbd: 'G C', hue: 'rose' },

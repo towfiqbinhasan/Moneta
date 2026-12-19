@@ -219,7 +219,7 @@ const en: Record<string, string> = {
   'acc.dedupeDone': 'Removed {{count}} duplicate accounts',
   'auth.requiredNote': 'Sign in to keep your data in your account, on every device. Or use Moneta without an account:',
   'manual.title': 'User manual', 'manual.pdf': 'User manual (PDF)',
-  'update.available': 'New version available (build {{build}})', 'update.install': 'Update', 'update.getApp': 'Get Moneta for Android', 'update.download': 'Download', 'update.later': 'Later', 'update.downloadAndroid': 'Download Android app (APK)', 'update.check': 'Check for updates', 'update.upToDate': 'You have the latest version', 'update.build': 'Build {{build}}',
+  'update.live': 'Update downloaded — it applies next time you open Moneta', 'update.available': 'New version available (build {{build}})', 'update.install': 'Update', 'update.getApp': 'Get Moneta for Android', 'update.download': 'Download', 'update.later': 'Later', 'update.downloadAndroid': 'Download Android app (APK)', 'update.check': 'Check for updates', 'update.upToDate': 'You have the latest version', 'update.build': 'Build {{build}}',
   'data.removeDemo': 'Remove demo data', 'data.noDemo': 'No demo data found',
   'data.removeDemoConfirm': 'Delete {{count}} demo records? Your own entries are kept.', 'data.demoRemoved': 'Removed {{count}} demo records',
   'data.restored': 'Backup restored', 'data.reset': 'Delete all data',
@@ -430,5 +430,12 @@ const en: Record<string, string> = {
   'saver.m9.t': "🌙 Calm Evening Check",
   'saver.m9.b': "Great job staying mindful—aim even lighter tomorrow!",
   'saver.m9.l': "You’re building an amazing habit by watching where your money goes. Keep expenses low and celebrate every taka saved!",
+
+  // Meals (mess)
+  'nav.meals': 'Meals', 'meal.dayMeals': 'Day meals', 'meal.nightMeals': 'Night meals', 'meal.cost': 'Meal cost',
+  'meal.deposited': 'Money given', 'meal.getBack': 'You get back {{amount}}', 'meal.due': 'You need to pay {{amount}}',
+  'meal.rate': 'Per meal rate', 'meal.dayRate': 'Day meal', 'meal.nightRate': 'Night meal',
+  'meal.rateHint': 'Set or change the rate at month end — totals update at once.',
+  'meal.deposits': 'Money given for meals', 'meal.amount': 'Amount', 'meal.daily': 'Daily meals', 'meal.fill': 'Fill month 1 + 1',
 };
 export default en;

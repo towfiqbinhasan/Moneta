@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, BookOpen, ChevronRight, FileDown, HandCoins, Languages, PiggyBank, Plane, Repeat, Settings, Shapes, Target, Users, Wallet } from 'lucide-react';
+import { Bell, BookOpen, ChevronRight, FileDown, HandCoins, Languages, PiggyBank, Plane, Repeat, Settings, Shapes, UtensilsCrossed, Target, Users, Wallet } from 'lucide-react';
 import { Card, IconTile, PageHeader } from '@/components/ui';
 import { AccountCard } from '@/components/Account';
 import { BrandBanner, MadeBy } from '@/components/Brand';
@@ -21,6 +21,7 @@ export function MorePage() {
       { to: '/bills', icon: Bell, label: t('nav.bills'), color: '#eda100' },
       { to: '/recurring', icon: Repeat, label: t('nav.recurring'), color: '#0e9bb5' },
       { to: '/trips', icon: Plane, label: t('nav.trips'), color: '#008300' },
+      { to: '/meals', icon: UtensilsCrossed, label: t('nav.meals'), color: '#d97706' },
     ],
     [
       { to: '/settings', icon: Settings, label: t('nav.settings'), color: '#7a7f87' },

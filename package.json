@@ -29,6 +29,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-native-biometric": "^8.9.3",
+    "@capgo/capacitor-updater": "8.54.2",
     "@supabase/supabase-js": "^2.46.1",
     "canvas-confetti": "^1.9.3",
     "date-fns": "^4.1.0",

@@ -17,6 +17,7 @@ import { nextOccurrence } from '@/lib/recurring';
 import { parseAmount } from '@/lib/format';
 import type { AddOptions } from '../AppShell';
 import { haptic } from '@/components/motion';
+import { CategoryForm } from '../categories/CategoriesPage';
 
 /**
  * Quick add / edit. Designed for "< 5 seconds": the numpad is ready
@@ -54,6 +55,7 @@ export function QuickAdd({ options, onClose }: { options: AddOptions; onClose: (
   const [repeat, setRepeat] = useState<Period | ''>('');
   const [asTemplate, setAsTemplate] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [newCat, setNewCat] = useState(false);
   const saving = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -254,7 +256,8 @@ export function QuickAdd({ options, onClose }: { options: AddOptions; onClose: (
         </div>
       ) : (
         <>
-          <CategoryGrid categories={categories} value={categoryId} onChange={setCategoryId} kind={type} />
+          <CategoryGrid categories={categories} value={categoryId} onChange={setCategoryId} kind={type} onAdd={() => setNewCat(true)} />
+          {newCat && <CategoryForm initial={{ kind: type }} onSaved={setCategoryId} onClose={() => setNewCat(false)} />}
           <div className="mt-3">
             <AccountChips accounts={accounts} value={accountId} onChange={pickAccount} />
           </div>

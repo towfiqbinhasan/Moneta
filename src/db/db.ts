@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  Account, Bill, Budget, Category, CustomLanguage, Debt, Goal, GoalEntry, Rate,
+  Account, Bill, MealMonth, Budget, Category, CustomLanguage, Debt, Goal, GoalEntry, Rate,
   Recurring, Settings, Split, Template, Tombstone, Transaction, Trip,
 } from './types';
 
@@ -18,6 +18,7 @@ export class MonetaDB extends Dexie {
   templates!: Table<Template, string>;
   splits!: Table<Split, string>;
   trips!: Table<Trip, string>;
+  meals!: Table<MealMonth, string>;
   rates!: Table<Rate, string>;
   languages!: Table<CustomLanguage, string>;
   settings!: Table<Settings, string>;
@@ -43,6 +44,7 @@ export class MonetaDB extends Dexie {
       settings: 'id',
       tombstones: 'key, deletedAt',
     });
+    this.version(2).stores({ meals: 'id, month, updatedAt' });
   }
 }
 
@@ -51,6 +53,6 @@ export const db = new MonetaDB();
 /** Tables that hold user records and take part in sync and backup. */
 export const SYNC_TABLES = [
   'transactions', 'categories', 'accounts', 'budgets', 'goals', 'goalEntries',
-  'debts', 'bills', 'recurring', 'templates', 'splits', 'trips',
+  'debts', 'bills', 'recurring', 'templates', 'splits', 'trips', 'meals',
 ] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];

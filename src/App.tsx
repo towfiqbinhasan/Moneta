@@ -26,6 +26,7 @@ import { SplitPage } from './features/split/SplitPage';
 import { BillsPage } from './features/bills/BillsPage';
 import { RecurringPage } from './features/recurring/RecurringPage';
 import { TripsPage } from './features/trips/TripsPage';
+import { MealsPage } from './features/meals/MealsPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { LanguageEditor } from './features/settings/LanguageEditor';
 import { runRecurring } from './lib/recurring';
@@ -139,6 +140,7 @@ export function Root() {
                 <Route path="bills" element={<BillsPage />} />
                 <Route path="recurring" element={<RecurringPage />} />
                 <Route path="trips" element={<TripsPage />} />
+                <Route path="meals" element={<MealsPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="settings/languages" element={<LanguageEditor />} />
                 <Route path="*" element={<NotFound />} />

@@ -27,6 +27,8 @@ export const ICONS: Record<string, LucideIcon> = {
 export const ICON_NAMES = Object.keys(ICONS);
 
 export function Icon({ name, ...props }: { name: string } & LucideProps) {
+  // A user-uploaded logo is stored as a data URL in place of the icon name.
+  if (name?.startsWith('data:')) return <img src={name} alt="" width={props.size ?? 24} height={props.size ?? 24} className={`rounded-md object-cover ${props.className ?? ''}`} />;
   const C = ICONS[name] ?? CircleEllipsis;
   return <C {...props} />;
 }
